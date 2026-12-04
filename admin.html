@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Owner Admin | Iron Orchid</title>
+  <style>
+    :root {
+      --black: #0b0a09;
+      --panel: #151310;
+      --panel-soft: #1d1a16;
+      --gold: #d3b786;
+      --gold-bright: #ead4a4;
+      --gold-dark: #9c814f;
+      --cream: #f7f1e7;
+      --muted: #bcb2a2;
+      --danger: #df9c96;
+      --success: #b9cda4;
+      --line: rgba(211, 183, 134, .22);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(211,183,134,.16), transparent 38%),
+        linear-gradient(145deg, #080807, #17140f 70%, #090908);
+      color: var(--cream);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .auth-card {
+      width: min(100%, 430px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(21, 19, 16, .96);
+      box-shadow: 0 24px 80px rgba(0,0,0,.48);
+      overflow: hidden;
+    }
+
+    .brand {
+      padding: 28px 28px 22px;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 12px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--gold);
+      border-radius: 50%;
+      color: var(--gold-bright);
+      font-family: Georgia, serif;
+      font-size: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(24px, 7vw, 31px);
+      font-weight: 500;
+      letter-spacing: .02em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .content { padding: 24px 28px 28px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .panel-title {
+      margin: 0 0 18px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid rgba(211,183,134,.28);
+      border-radius: 9px;
+      outline: none;
+      background: #0d0c0a;
+      color: var(--cream);
+      padding: 12px 13px;
+      font: inherit;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(211,183,134,.11);
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+      font: 800 14px/1 inherit;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      transition: transform .12s, background .12s, opacity .12s;
+    }
+
+    button:active { transform: translateY(1px); }
+    button:disabled { cursor: wait; opacity: .65; }
+
+    .primary {
+      margin-top: 18px;
+      background: var(--gold);
+      color: #15120d;
+    }
+
+    .primary:hover { background: var(--gold-bright); }
+
+    .secondary {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--gold-bright);
+    }
+
+    .link-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .text-button {
+      width: auto;
+      min-height: 32px;
+      border: 0;
+      background: none;
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .message {
+      min-height: 20px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .message.error { color: var(--danger); }
+    .message.success { color: var(--success); }
+
+    .authorized {
+      min-height: 220px;
+      display: grid;
+      align-content: center;
+      text-align: center;
+    }
+
+    .authorized h2 {
+      margin: 0 0 8px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .authorized p {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+
+    .authorized .sign-out {
+      width: min(100%, 260px);
+      margin: 0 auto;
+    }
+
+    @media (max-width: 520px) {
+      body { align-items: start; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+      .auth-card { border-radius: 14px; }
+      .brand { padding: 22px 18px 18px; }
+      .content { padding: 20px 18px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-card" aria-live="polite">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">IO</div>
+      <h1>Iron Orchid</h1>
+      <p class="subtitle">Owner administration</p>
+    </header>
+
+    <section class="content">
+      <div id="login-panel" class="panel">
+        <h2 class="panel-title">Owner sign in</h2>
+        <form id="login-form">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" autocomplete="email" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" required>
+          <button class="primary" type="submit">Sign in</button>
+          <div class="link-row">
+            <button id="show-recovery" class="text-button" type="button">Forgot password?</button>
+            <button id="show-invite" class="text-button" type="button">Set up password</button>
+          </div>
+          <p id="login-message" class="message"></p>
+        </form>
+      </div>
+
+      <div id="recovery-panel" class="panel">
+        <h2 class="panel-title">Reset password</h2>
+        <form id="recovery-form">
+          <label for="recovery-email">Email</label>
+          <input id="recovery-email" type="email" autocomplete="email" required>
+          <button class="primary" type="submit">Send reset link</button>
+          <button class="secondary back-login" type="button">Back to sign in</button>
+          <p id="recovery-message" class="message"></p>
+        </form>
+      </div>
+
+      <div id="setup-panel" class="panel">
+        <h2 class="panel-title">Set new password</h2>
+        <form id="setup-form">
+          <label for="setup-password">New password</label>
+          <input id="setup-password" type="password" autocomplete="new-password" minlength="8" required>
+          <label for="setup-confirm">Confirm password</label>
+          <input id="setup-confirm" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="primary" type="submit">Save password</button>
+          <button class="secondary back-login" type="button">Back to sign in</button>
+          <p id="setup-message" class="message"></p>
+        </form>
+      </div>
+
+      <div id="authorized-panel" class="panel">
+        <div class="authorized">
+          <h2>Owner access confirmed</h2>
+          <p id="owner-email"></p>
+          <button id="sign-out" class="primary sign-out" type="button">Sign out</button>
+          <p id="authorized-message" class="message"></p>
+        </div>
+      </div>
+
+      <div id="unauthorized-panel" class="panel">
+        <div class="authorized">
+          <h2>Owner access required</h2>
+          <p>This account is not authorized in <strong>website_owners</strong>.</p>
+          <button id="unauthorized-sign-out" class="secondary sign-out" type="button">Sign out</button>
+        </div>
+      </div>
+
+      <noscript>This owner login page requires JavaScript.</noscript>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    /*
+      CONFIGURATION
+      Create a publishable API key in Supabase: Project Settings → API Keys.
+      Paste it below as SUPABASE_PUBLISHABLE_KEY. Never add a secret/service-role key.
+
+      Also allow this exact redirect URL in Supabase:
+      Authentication → URL Configuration:
+      https://iron-orchid-website.vercel.app/admin.html
+
+      The Supabase project also must allow the website origin under Authentication → URL Configuration.
+    */
+    const SUPABASE_URL = 'https://cnkykmmkkliaxpnahcdi.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE';
+
+    const $ = (id) => document.getElementById(id);
+    const panels = ['login', 'recovery', 'setup', 'authorized', 'unauthorized'];
+
+    function showPanel(name) {
+      panels.forEach((panel) => $(panel + '-panel').classList.toggle('active', panel === name));
+    }
+
+    function setMessage(id, text, kind = '') {
+      const element = $(id);
+      element.textContent = text;
+      element.className = 'message' + (kind ? ' ' + kind : '');
+    }
+
+    function setBusy(form, busy) {
+      form.querySetAll = undefined;
+      form.querySelectorAll('button').forEach((button) => { button.disabled = busy; });
+    }
+
+    function friendlyAuthError(error) {
+      const message = error?.message || 'Authentication failed.';
+      return message.replace(/\s+/g, ' ').trim();
+    }
+
+    if (!window.supabase) {
+      showPanel('login');
+      setMessage('login-message', 'The authentication library could not load.', 'error');
+    } else if (!/^sb_publishable_/.test(SUPABASE_PUBLISHABLE_KEY) && !/^ey[A-Za-z0-9_-]/.test(SUPABASE_PUBLISHABLE_KEY)) {
+      showPanel('login');
+      setMessage('login-message', 'Configuration required: enter the project publishable API key in admin.html.', 'error');
+    } else {
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          flowType: 'pkce'
+        }
+      });
+
+      const recoveryUrl = 'https://iron-orchid-website.vercel.app/admin.html';
+
+      async function verifyOwner(user) {
+        if (!user) return false;
+
+        const { data, error } = await supabase
+          .from('website_owners')
+          .select('user_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (error) {
+          setMessage('authorized-message', 'Owner permission could not be verified: ' + friendlyAuthError(error), 'error');
+          showPanel('unauthorized');
+          return false;
+        }
+
+        return Boolean(data);
+      }
+
+      async function handleSession(session) {
+        if (!session?.user) {
+          showPanel('login');
+          return;
+        }
+
+        const isOwner = await verifyOwner(session.user);
+        if (isOwner) {
+          $('owner-email').textContent = session.user.email || session.user.id;
+          showPanel('authorized');
+        } else {
+          showPanel('unauthorized');
+        }
+      }
+
+      $('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        setBusy(form, true);
+        setMessage('login-message', 'Signing in…');
+
+        const email = $('login-email').value.trim();
+        const password = $('login-password').value;
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+        setBusy(form, false);
+        if (error) {
+          setMessage('login-message', friendlyAuthError(error), 'error');
+          return;
+        }
+
+        await handleSession(data.session);
+      });
+
+      $('recovery-form').addEventListener('submit', async (event) => {
+        event.preventEvent?.();
+        event.preventDefault();
+        const form = event.currentTarget;
+        setBusy(form, true);
+        setMessage('recovery-message', 'Sending reset link…');
+
+        const email = $('recovery-email').value.trim();
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: recoveryUrl
+        });
+
+        setBusy(form, false);
+        if (error) {
+          setMessage('recovery-message', friendlyAuthError(error), 'error');
+        } else {
+          setMessage('recovery-message', 'If an account exists for that email, a password reset link has been sent.', 'success');
+        }
+      });
+
+      $('setup-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const password = $('setup-password').value;
+        const confirm = $('setup-confirm').value;
+
+        if (password !== confirm) {
+          setMessage('setup-message', 'Passwords do not match.', 'error');
+          return;
+        }
+
+        setBusy(form, true);
+        setMessage('setup-message', 'Saving password…');
+
+        const { data, error } = await supabase.auth.updateUser({ password });
+        setBusy(form, false);
+
+        if (error) {
+          setMessage('setup-message', friendlyAuthError(error), 'error');
+        } else if (data.user) {
+          setMessage('setup-message', 'Password updated successfully.', 'success');
+          await handleSession((await supabase.auth.getSession()).data.session);
+        }
+      });
+
+      async function signOut() {
+        await supabase.auth.signOut();
+        showPanel('login');
+      }
+
+      $('sign-out').addEventListener('click', signOut);
+      $('unauthorized-sign-out').addEventListener('click', signOut);
+      $('show-recovery').addEventListener('click', () => showPanel('recovery'));
+      $('show-invite').addEventListener('click', () => {
+        showPanel('setup');
+        setMessage('setup-message', 'Open this page from your password setup or recovery email first.');
+      });
+      document.querySelectorAll('.back-login').forEach((button) => {
+        button.addEventListener('click', () => showPanel('login'));
+      });
+
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          showPanel('setup');
+          setMessage('setup-message', 'Choose a new password for your owner account.');
+        } else if (event === 'SIGNED_OUT') {
+          showPanel('login');
+        } else if (session) {
+          handleSession(session);
+        }
+      });
+
+      supabase.auth.getSession().then(({ data }) => {
+        const hash = window.location.hash;
+        if (hash && /(?:type=recovery|password)/i.test(hash)) {
+          showPanel('setup');
+        } else {
+          handleSession(data.session);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
