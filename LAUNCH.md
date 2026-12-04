@@ -1,0 +1,11 @@
+# Growth website launch checklist
+- Verify all location, staff, specialty, contact, hours and policy copy. Confirm Alabama piercing availability.
+- Add both verified INKED public booking URLs in config.js.
+- Replace remote Wix gallery images with owned, optimized local files and descriptive alt text.
+- Inventory actual old Wix URLs using Search Console and sitemap. Map equivalent URLs to 301 redirects in hosting configuration; do not guess paths.
+- Verify domain ownership in Search Console. Submit sitemap after deployment.
+- Set up GA4 and consent/privacy review as appropriate. Measure location selections, booking clicks, confirmed appointments (INKED integration required), phone clicks and search traffic. No analytics tracking is installed yet.
+- Test mobile layout, all links, booking and accessibility on deployed staging.
+- Add authorized Google Business Profile links; do not create duplicate storefront listings.
+- Deploy using a commercial-appropriate hosting plan, then update only required DNS records at Network Solutions, preserving email records. Keep old Wix subscription until migration is verified.
+- Future work: authenticated admin dashboard, analytics dashboard, live availability, flash inventory, estimator and interactive piercing explorer. These require data, access and additional implementation.
