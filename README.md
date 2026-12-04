@@ -1,0 +1,9 @@
+# Iron Orchid — Kentucky and Alabama website starter
+Open index.html locally or deploy this folder as a static site. No dependencies or build command. The website is not yet published.
+
+Before launch:
+- Set bookingUrls.kentucky and bookingUrls.alabama in config.js to the verified public location-specific INKED booking pages. Until then Kentucky offers phone booking and Alabama is disabled. Verify Alabama links route to the intended artists and correct shop. Confirm Alabama affiliation and services before launch. No API or admin integration is included.
+- Replace remote gallery links with locally owned copies of original images. The source URLs come from the existing public website, but image availability could not be verified. Confirm permission and add accurate alt descriptions. Replace the decorative orchid with the official logo if desired.
+- Confirm current hours, roster, prices, minor policies, aftercare and privacy language. No outdated roster or unverified prices are published. Privacy page is a draft and must reflect actual business practices.
+- For Vercel: create a separate GitHub repository containing these files, import it into Vercel using an appropriate commercial plan, select Other/static, no build command. Test the assigned preview URL. Add both ironorchidtattoo.com and www.ironorchidtattoo.com in project domains and follow Vercel's exact DNS instructions in Network Solutions. Preserve MX/TXT records for email; don't change DNS before testing. Verify SSL and both hostnames. Do not cancel Wix until assets and subscription issues are resolved.
+- Source for business details: https://www.ironorchidtattoo.com/ (published hours and contact information).
