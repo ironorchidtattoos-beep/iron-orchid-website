@@ -231,23 +231,23 @@
       }));
 
       supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'PASSWORD_RECOVERY') {
-          authFlow = 'setup';
-          setMessage('setup-message', 'Choose a new password for your owner account.');
-          showPanel('setup');
-          return;
-        }
-        if (event === 'SIGNED_OUT') {
-          authFlow = 'login';
-          authCheckId++;
-          showPanel('login');
-          return;
-        }
-        if (session) {
-          if (authFlow !== 'setup') authFlow = 'login';
-          handleSession(session);
-        }
-      });
+  if (event === 'SIGNED_OUT') {
+    authFlow = 'login';
+    authCheckId++;
+    showPanel('login');
+    return;
+  }
+
+  if (event === 'PASSWORD_RECOVERY') {
+    authFlow = 'setup';
+  }
+
+  if (session) {
+    setTimeout(() => {
+      handleSession(session);
+    }, 0);
+  }
+});
 
       supabase.auth.getSession().then(({ data, error }) => {
         if (error) {
