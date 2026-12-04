@@ -333,9 +333,100 @@ function bindEvents() {
     };
   });
 
-  $("photo-upload").disabled = true;
-  $("photo-upload").title =
-    "Direct uploads require photo storage setup.";
+  $("photo-upload").disabled = false;
+
+$("photo-upload").onchange = async () => {
+  const input = $("photo-upload");
+  const files = Array.from(input.files);
+
+  if (!files.length) return;
+
+  if (!confirm(
+    "Upload these photos to public portfolio storage?"
+  )) {
+    input.value = "";
+    return;
+  }
+
+  input.disabled = true;
+  $("publish").disabled = true;
+
+  let uploaded = 0;
+
+  try {
+    if (!(await verifyOwner())) return;
+
+    for (const file of files) {
+      const types = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+      };
+
+      const ext = types[file.type];
+
+      if (!ext) {
+        throw new Error(
+          "Please select JPG, PNG or WEBP images."
+        );
+      }
+
+      if (file.size > 10000000) {
+        throw new Error(
+          "Each photo must be under 10 MB."
+        );
+      }
+
+      status(
+        "Uploading photo " +
+        (uploaded + 1) +
+        " of " +
+        files.length
+      );
+
+      const path =
+        crypto.randomUUID() + "." + ext;
+
+      const { error } = await db.storage
+        .from("portfolio")
+        .upload(path, file, {
+          contentType: file.type,
+          cacheControl: "3600",
+          upsert: false
+        });
+
+      if (error) throw error;
+
+      const { data } = db.storage
+        .from("portfolio")
+        .getPublicUrl(path);
+
+      content.gallery.items.push({
+        src: data.publicUrl,
+        alt: $("photo-description").value.trim()
+      });
+
+      uploaded++;
+      dirty.add("gallery");
+    }
+
+    status(
+      uploaded + " photos uploaded successfully."
+    );
+
+  } catch (error) {
+    status(
+      uploaded + " uploaded. " + error.message,
+      true
+    );
+
+  } finally {
+    input.value = "";
+    input.disabled = false;
+    $("publish").disabled = false;
+    render();
+  }
+};
 
   $("add-photo").onclick = () => {
     const src = $("photo-url").value.trim();
