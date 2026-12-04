@@ -132,6 +132,7 @@
           $('unauthorized-title').textContent = 'Owner access required';
           $('unauthorized-detail').textContent = 'This signed-in account is not authorized in website_owners.';
           showPanel('authorized');
+          window.location.href = "dashboard.html";
         } else if (!resultErrorShown(checkId)) {
           renderAuthError('This signed-in account is not listed in website_owners.');
         }
