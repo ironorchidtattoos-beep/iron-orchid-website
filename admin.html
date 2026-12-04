@@ -258,16 +258,21 @@
         const url = new URL(window.location.href);
         const isRecovery = url.hash.includes('type=recovery') || url.searchParams.has('code');
         if (isRecovery) {
-          authFlow = 'setup';
-          setMessage('setup-message', 'Choose a new password for your owner account.');
-          showPanel('setup');
-          if (data.session) handleSession(data.session);
-        } else if (data.session) {
-          handleSession(data.session);
-        } else {
-          authFlow = 'login';
-          showPanel('login');
-        }
+  if (data.session) {
+    authFlow = 'setup';
+    handleSession(data.session);
+  } else {
+    authFlow = 'login';
+    showPanel('login');
+    setMessage('login-message',
+      'Request a new password setup link.', 'error');
+  }
+} else if (data.session) {
+  handleSession(data.session);
+} else {
+  authFlow = 'login';
+  showPanel('login');
+}
       }).catch(() => {
         showPanel('login');
         setMessage('login-message', 'Could not initialize authentication. Please reload.', 'error');
