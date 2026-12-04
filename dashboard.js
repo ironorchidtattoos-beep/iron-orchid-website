@@ -1,0 +1,423 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let db;
+let content = {};
+let dirty = new Set();
+
+function status(message, error = false) {
+  $("status").textContent = message;
+  $("status").className = error ? "error" : "success";
+}
+
+function validUrl(value) {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function verifyOwner() {
+  const { data, error } = await db.auth.getUser();
+
+  if (error || !data.user) {
+    location.replace("admin.html");
+    return false;
+  }
+
+  const result = await db
+    .from("website_owners")
+    .select("user_id")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  if (result.error || !result.data) {
+    $("loading").textContent =
+      "Owner access required. Return to admin.html.";
+    return false;
+  }
+
+  $("owner-email").textContent = data.user.email;
+  return true;
+}
+
+function showPanel(name) {
+  document.querySelectorAll(".editor-panel")
+    .forEach(panel => {
+      panel.hidden = panel.id !== name;
+    });
+
+  document.querySelectorAll(".dashboard-card")
+    .forEach(card => {
+      card.classList.toggle(
+        "active",
+        card.dataset.panel === name
+      );
+    });
+
+  $(name).scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+function markChanged(section) {
+  dirty.add(section);
+  status("Unsaved changes");
+}
+
+function renderList(section, elementId, fields) {
+  const root = $(elementId);
+  root.replaceChildren();
+
+  const items = content[section].items;
+
+  items.forEach((item, index) => {
+    const card = document.createElement("div");
+    card.className = "editor-item";
+
+    if (section === "gallery" && validUrl(item.src)) {
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = item.alt || "Portfolio artwork";
+      img.loading = "lazy";
+      card.appendChild(img);
+    }
+
+    fields.forEach(([key, title]) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+
+      input.id = section + "-" + index + "-" + key;
+      label.htmlFor = input.id;
+      label.textContent = title;
+
+      input.type = key === "src" ? "url" : "text";
+      input.value = item[key] || "";
+
+      input.addEventListener("input", () => {
+        item[key] = input.value;
+        markChanged(section);
+      });
+
+      card.append(label, input);
+    });
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+
+    remove.onclick = () => {
+      if (!confirm("Remove this item?")) return;
+
+      items.splice(index, 1);
+      markChanged(section);
+      render();
+    };
+
+    card.appendChild(remove);
+    root.appendChild(card);
+  });
+}
+
+function render() {
+  $("kentucky-booking").value =
+    content.booking.kentucky || "";
+
+  $("alabama-booking").value =
+    content.booking.alabama || "";
+
+  $("website-heading").value =
+    content.services.heading || "";
+
+  $("website-description").value =
+    content.services.description || "";
+
+  renderList("gallery", "portfolio-list", [
+    ["src", "Image URL"],
+    ["alt", "Image description"]
+  ]);
+
+  renderList("artists", "artists-list", [
+    ["name", "Artist name"],
+    ["specialty", "Specialty"],
+    ["location", "Location"],
+    ["bio", "Biography"]
+  ]);
+
+  renderList("services", "services-list", [
+    ["name", "Service name"],
+    ["description", "Description"],
+    ["price", "Price"]
+  ]);
+
+  renderList("locations", "locations-list", [
+    ["name", "Location name"],
+    ["address", "Address"],
+    ["phone", "Phone number"],
+    ["hours", "Business hours"]
+  ]);
+
+  renderList("specials", "specials-list", [
+    ["title", "Promotion title"],
+    ["description", "Description"],
+    ["price", "Price"],
+    ["expiration", "Expiration date"]
+  ]);
+}
+
+async function loadContent() {
+  const { data, error } = await db
+    .from("website_content")
+    .select("id,data,published");
+
+  if (error) throw error;
+
+  const existing = Object.fromEntries(
+    data.map(row => [row.id, row])
+  );
+
+  const base = window.IRON_ORCHID || {};
+
+  content = {
+    booking: {
+      kentucky: "",
+      alabama: "",
+      ...base.bookingUrls
+    },
+    gallery: {
+      items: base.gallery || []
+    },
+    artists: { items: [] },
+    services: {
+      heading: "",
+      description: "",
+      items: []
+    },
+    locations: {
+      items: [
+        { name: "Radcliff, Kentucky" },
+        { name: "Studio 251 — Foley, Alabama" }
+      ]
+    },
+    specials: { items: [] }
+  };
+
+  for (const key of Object.keys(content)) {
+    const row = existing[key];
+
+    if (row && row.published) {
+      content[key] = row.data;
+    }
+
+    if (key !== "booking" &&
+        !Array.isArray(content[key].items)) {
+      content[key].items = [];
+    }
+  }
+
+  try {
+    const saved = localStorage.getItem(
+      "iron-orchid-owner-draft"
+    );
+
+    if (saved && confirm("Restore your saved draft?")) {
+      const draft = JSON.parse(saved);
+      content = draft.content;
+      dirty = new Set(draft.sections);
+    }
+  } catch {
+    status("Unable to restore local draft.", true);
+  }
+
+  render();
+}
+
+function validate() {
+  for (const url of [
+    content.booking.kentucky,
+    content.booking.alabama
+  ]) {
+    if (url && !validUrl(url)) {
+      throw new Error("Booking links must use HTTPS.");
+    }
+  }
+
+  for (const item of content.gallery.items) {
+    if (!validUrl(item.src)) {
+      throw new Error("Image links must use HTTPS.");
+    }
+  }
+}
+
+async function publish() {
+  try {
+    validate();
+
+    if (!dirty.size) {
+      status("No changes to publish.");
+      return;
+    }
+
+    if (!confirm("Publish your changed sections?")) return;
+
+    if (!(await verifyOwner())) return;
+
+    $("publish").disabled = true;
+
+    const rows = [...dirty].map(id => ({
+      id,
+      data: content[id],
+      published: true,
+      updated_at: new Date().toISOString()
+    }));
+
+    const result = await db
+      .from("website_content")
+      .upsert(rows, { onConflict: "id" })
+      .select("id");
+
+    if (result.error) throw result.error;
+
+    if (result.data.length !== rows.length) {
+      throw new Error("Not all sections were saved.");
+    }
+
+    dirty.clear();
+
+    localStorage.removeItem(
+      "iron-orchid-owner-draft"
+    );
+
+    status("Content published to database successfully.");
+  } catch (error) {
+    status(error.message || "Publishing failed.", true);
+  } finally {
+    $("publish").disabled = false;
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll("[data-panel]")
+    .forEach(card => {
+      card.onclick = () => showPanel(card.dataset.panel);
+    });
+
+  const bindings = [
+    ["kentucky-booking", "booking", "kentucky"],
+    ["alabama-booking", "booking", "alabama"],
+    ["website-heading", "services", "heading"],
+    ["website-description", "services", "description"]
+  ];
+
+  bindings.forEach(([id, section, key]) => {
+    $(id).oninput = () => {
+      content[section][key] = $(id).value;
+      markChanged(section);
+    };
+  });
+
+  const additions = [
+    ["add-artist", "artists"],
+    ["add-service", "services"],
+    ["add-special", "specials"]
+  ];
+
+  additions.forEach(([id, section]) => {
+    $(id).onclick = () => {
+      content[section].items.push({});
+      markChanged(section);
+      render();
+    };
+  });
+
+  $("photo-upload").disabled = true;
+  $("photo-upload").title =
+    "Direct uploads require photo storage setup.";
+
+  $("add-photo").onclick = () => {
+    const src = $("photo-url").value.trim();
+
+    if (!validUrl(src)) {
+      status("Enter a valid HTTPS image URL.", true);
+      return;
+    }
+
+    content.gallery.items.push({
+      src,
+      alt: $("photo-description").value.trim()
+    });
+
+    $("photo-url").value = "";
+    $("photo-description").value = "";
+
+    markChanged("gallery");
+    render();
+  };
+
+  $("save-draft").onclick = () => {
+    try {
+      localStorage.setItem(
+        "iron-orchid-owner-draft",
+        JSON.stringify({
+          content,
+          sections: [...dirty]
+        })
+      );
+
+      status("Draft saved on this device.");
+    } catch {
+      status("Draft could not be saved.", true);
+    }
+  };
+
+  $("publish").onclick = publish;
+
+  $("sign-out").onclick = async () => {
+    if (dirty.size &&
+        !confirm("Sign out with unsaved changes?")) return;
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+      status(error.message, true);
+      return;
+    }
+
+    location.replace("admin.html");
+  };
+}
+
+async function initialize() {
+  try {
+    if (!window.IRON_ORCHID_DB) {
+      throw new Error(
+        "Database connection setup is not complete."
+      );
+    }
+
+    db = window.IRON_ORCHID_DB;
+
+    if (!(await verifyOwner())) return;
+
+    await loadContent();
+    bindEvents();
+
+    $("loading").hidden = true;
+    $("dashboard").hidden = false;
+
+    db.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        $("dashboard").hidden = true;
+        location.replace("admin.html");
+      }
+    });
+  } catch (error) {
+    $("loading").textContent =
+      error.message || "Unable to load dashboard.";
+  }
+}
+
+initialize();
