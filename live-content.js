@@ -105,37 +105,78 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
   }
 
-  function bookingLine(artist, location) {
-    const state = bookingState(artist, location);
-    if (!state) return null;
-    const row = element("div");
-    row.style.margin = "16px 0";
-    row.append(element("h4", artist.name), element("p", state.detail));
-    for (const booking of state.links) {
-      const link = element("a", booking.label ? "Book " + booking.label : "Book with " + artist.name, "btn");
-      link.href = booking.url;
-      link.style.margin = "4px";
-      row.append(link);
-    }
-    return row;
+  const placeNames = {kentucky:"Radcliff, Kentucky",alabama:"Foley, Alabama"};
+  const studioNames = {kentucky:"Iron Orchid Tattoo & Piercing",alabama:"Crystal & Jimmy at Studio 251"};
+  let selectedLocation = "", selectedService = "", selectedArtist = null;
+  let bookingArtists = [];
+  function choices(artists, location, service) {
+    return artists.flatMap(artist => {
+      const state = bookingState(artist, location);
+      if (!state || !state.open) return [];
+      return state.links.filter(link => link.label === service).map(link => ({artist, link, detail:state.detail}));
+    });
   }
-
+  function action(label, fn) {
+    const button = element("button", label, "btn");
+    button.type = "button";
+    button.style.margin = "6px";
+    button.addEventListener("click", fn);
+    return button;
+  }
   function renderBooking(artists) {
-    for (const location of ["kentucky", "alabama"]) {
-      const note = document.querySelector('[data-note="' + location + '"]');
-      if (!note) continue;
-      const tile = note.closest("article");
-      const root = tile.querySelector("[data-artist-bookings]");
-      if (!root) continue;
-      root.replaceChildren();
-      for (const artist of artists) {
-        const row = bookingLine(artist, location);
-        if (row) root.append(row);
+    bookingArtists = artists;
+    const root = document.getElementById("booking-flow");
+    if (!root) return;
+    root.replaceChildren();
+    const step = !selectedLocation ? 1 : !selectedService ? 2 : !selectedArtist ? 3 : 4;
+    root.append(element("p", "Step " + step + " of 4 · Location → Service → Artist → Confirm", "eyebrow"));
+    if (!selectedLocation) {
+      root.append(element("h3","Where would you like to book?"));
+      for (const location of ["kentucky","alabama"]) {
+        const card = element("article","","tile");
+        card.append(element("h3",placeNames[location]),element("p",studioNames[location]));
+        card.append(action("Choose " + placeNames[location], () => {selectedLocation=location;selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
+        root.append(card);
       }
-      note.textContent = root.children.length
-        ? "Choose your artist below. Appointment dates are confirmed in INKED."
-        : "Online artist booking is being configured.";
+      return;
     }
+    root.append(element("h3",placeNames[selectedLocation]),element("p",studioNames[selectedLocation]));
+    root.append(action("Change location",()=>{selectedLocation="";selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
+    if (!selectedService) {
+      root.append(element("h3","What are you booking?"));
+      for(const service of ["Tattoo","Piercing"]) root.append(action(service,()=>{selectedService=service;selectedArtist=null;renderBooking(bookingArtists);}));
+      return;
+    }
+    root.append(element("p",selectedService + " appointment"));
+    root.append(action("Change service",()=>{selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
+    if (!selectedArtist) {
+      root.append(element("h3","Choose your artist"));
+      const list = choices(artists,selectedLocation,selectedService);
+      if(!list.length) root.append(element("p","No online " + selectedService.toLowerCase() + " booking links are currently available for this location."));
+      for(const choice of list) {
+        const card=element("article","","tile");
+        card.append(element("h3",choice.artist.name),element("p",choice.artist.specialty),element("p",choice.detail));
+        card.append(action("Choose " + choice.artist.name,()=>{selectedArtist=choice;renderBooking(bookingArtists);}));
+        root.append(card);
+      }
+      if(selectedLocation==="kentucky"){
+        const call=element("a","Call Radcliff for availability","btn");call.href="tel:+12703904008";root.append(call);
+        for(const artist of artists.filter(visitingArtist)){
+          const state=bookingState(artist,"kentucky");
+          if(state && !state.open) root.append(element("p",artist.name + " — Kentucky guest books closed."));
+        }
+      }
+      return;
+    }
+    const current=choices(artists,selectedLocation,selectedService).find(choice=>choice.artist===selectedArtist.artist && choice.link.url===selectedArtist.link.url);
+    if(!current){selectedArtist=null;renderBooking(artists);return;}
+    root.append(action("Change artist",()=>{selectedArtist=null;renderBooking(bookingArtists);}));
+    const summary=element("article","","tile");
+    summary.append(element("h3","Confirm your appointment location"),element("h2",placeNames[selectedLocation]),element("p",studioNames[selectedLocation]),element("p",selectedService + " with " + current.artist.name),element("p",current.detail),element("p","You are continuing to INKED to request an appointment at the location shown above. Verify the studio and service before submitting."));
+    const link=element("a","Continue to " + placeNames[selectedLocation] + " booking","btn");
+    link.href=current.link.url;
+    link.addEventListener("click",event=>{if(!choices(bookingArtists,selectedLocation,selectedService).some(c=>c.artist===current.artist && c.link.url===current.link.url)){event.preventDefault();selectedArtist=null;renderBooking(bookingArtists);}});
+    summary.append(link);root.append(summary);
   }
 
   function renderArtists(data) {
@@ -148,19 +189,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       const card = element("article");
       card.style.marginBottom = "24px";
       card.append(element("h3", artist.name), element("p", artist.specialty), element("p", artist.location), element("p", artist.bio));
-      for (const location of ["kentucky", "alabama"]) {
+      for (const location of ["kentucky","alabama"]) {
         const state = bookingState(artist, location);
         if (!state) continue;
-        const label = location === "kentucky" ? "Radcliff, KY" : "Foley, AL";
-        card.append(element("p", label + ": " + state.detail));
-        for (const booking of state.links) {
-          const book = element("a", "Book " + (booking.label ? booking.label + " — " : "") + label, "btn");
-          book.href = booking.url;
-          book.style.margin = "4px";
-          card.append(book);
-        }
+        card.append(element("p",placeNames[location] + ": " + state.detail));
       }
-      root.append(card);
+      const link=element("a","Choose location & service","btn");
+      link.href="#booking";
+      link.addEventListener("click",()=>{selectedLocation="";selectedService="";selectedArtist=null;renderBooking(bookingArtists);});
+      card.append(link);root.append(card);
     });
   }
 
