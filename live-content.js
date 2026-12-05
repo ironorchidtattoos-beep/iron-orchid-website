@@ -63,95 +63,99 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  function renderBooking(data) {
-    ["kentucky", "alabama"].forEach(location => {
+  // Restrict public booking to the website's explicitly configured artist roster.
+  function visitingArtist(artist) {
+    return /^(crystal|jimmy)\s+smalls$/i.test(String(artist.name || "").trim());
+  }
 
-      if (!(location in data)) return;
+  function localDate(location) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: location === "kentucky" ? "America/New_York" : "America/Chicago",
+      year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const get = type => parts.find(part => part.type === type).value;
+    return get("year") + "-" + get("month") + "-" + get("day");
+  }
 
-      const note = document.querySelector(
-        '[data-note="' + location + '"]'
-      );
+  function bookingState(artist, location) {
+    const guest = visitingArtist(artist);
+    const status = artist[location + "Status"];
+    const url = String(artist[location + "Url"] || "").trim();
+    const start = String(artist.kentuckyStart || "");
+    const end = String(artist.kentuckyEnd || "");
+    if (location === "alabama" && !guest) return null;
+    if (status === "hidden") return null;
+    // Existing profiles remain visible in their listed location while links are configured.
+    const listed = location === "kentucky"
+      ? /radcliff|kentucky|\bky\b/i.test(artist.location || "")
+      : /foley|alabama|\bal\b/i.test(artist.location || "");
+    if (!status && !listed && !guest) return null;
+    const datesValid = /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && start <= end;
+    const dated = location === "kentucky" && (guest || start || end);
+    const open = status === "open" && safeUrl(url) && (!dated || (datesValid && end >= localDate(location)));
+    return {
+      open,
+      url: open ? url : "",
+      detail: open ? (dated ? "Guest appointments: " + start + " to " + end : "Request an appointment")
+        : status === "open" && !safeUrl(url) ? "Online booking not configured"
+        : !status && !guest ? "Contact the studio for availability"
+        : "Books closed"
+    };
+  }
 
-      if (!note) return;
+  function bookingLine(artist, location) {
+    const state = bookingState(artist, location);
+    if (!state) return null;
+    const row = element("div");
+    row.style.margin = "16px 0";
+    row.append(element("h4", artist.name), element("p", state.detail));
+    if (state.open) {
+      const link = element("a", "Book with " + artist.name, "btn");
+      link.href = state.url;
+      row.append(link);
+    }
+    return row;
+  }
 
+  function renderBooking(artists) {
+    for (const location of ["kentucky", "alabama"]) {
+      const note = document.querySelector('[data-note="' + location + '"]');
+      if (!note) continue;
       const tile = note.closest("article");
-      const old = tile.querySelector(".btn");
-
-      if (!old) return;
-
-      const url = data[location];
-
-      if (safeUrl(url)) {
-        const link = element(
-          "a",
-          location === "kentucky"
-            ? "Book Kentucky"
-            : "Book Alabama",
-          "btn"
-        );
-
-        link.href = url;
-        old.replaceWith(link);
-
-        note.textContent =
-          "Request your appointment online.";
-
-      } else if (location === "kentucky") {
-        const link = element(
-          "a", "Call Radcliff to book", "btn"
-        );
-
-        link.href = "tel:+12703904008";
-        old.replaceWith(link);
-
-        note.textContent =
-          "Online booking link pending.";
-
-      } else {
-        const button = element(
-          "button",
-          "Online booking coming soon",
-          "btn"
-        );
-
-        button.disabled = true;
-        old.replaceWith(button);
-
-        note.textContent =
-          "Online booking link pending.";
+      const root = tile.querySelector("[data-artist-bookings]");
+      if (!root) continue;
+      root.replaceChildren();
+      for (const artist of artists) {
+        const row = bookingLine(artist, location);
+        if (row) root.append(row);
       }
-    });
+      note.textContent = root.children.length
+        ? "Choose your artist below. Appointment dates are confirmed in INKED."
+        : "Online artist booking is being configured.";
+    }
   }
 
   function renderArtists(data) {
     const root = document.getElementById("team-list");
-
     if (!root || !Array.isArray(data.items)) return;
-
-    const items = data.items.filter(item => item.name);
-
+    const items = data.items.filter(item => item && item.name);
     if (!items.length) return;
-
     root.replaceChildren();
-
     items.forEach(artist => {
       const card = element("article");
-
       card.style.marginBottom = "24px";
-
-      card.append(
-        element("h3", artist.name),
-        element("p", artist.specialty),
-        element("p", artist.location),
-        element("p", artist.bio)
-      );
-
-      if (typeof artist.bookingUrl === "string" && safeUrl(artist.bookingUrl.trim())) {
-        const book = element("a", "Book with " + artist.name, "btn");
-        book.href = artist.bookingUrl.trim();
-        card.append(book);
+      card.append(element("h3", artist.name), element("p", artist.specialty), element("p", artist.location), element("p", artist.bio));
+      for (const location of ["kentucky", "alabama"]) {
+        const state = bookingState(artist, location);
+        if (!state) continue;
+        const label = location === "kentucky" ? "Radcliff, KY" : "Foley, AL";
+        card.append(element("p", label + ": " + state.detail));
+        if (state.open) {
+          const book = element("a", "Book " + label, "btn");
+          book.href = state.url;
+          card.append(book);
+        }
       }
-
       root.append(card);
     });
   }
@@ -317,13 +321,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const renderers = {
       gallery: renderGallery,
-      booking: renderBooking,
       artists: renderArtists,
       services: renderServices,
       locations: renderLocations,
       specials: renderSpecials
     };
 
+    const artistRow = rows.find(row => row.id === "artists");
+    renderBooking(Array.isArray(artistRow?.data?.items) ? artistRow.data.items.filter(item => item && item.name) : []);
     rows.forEach(row => {
       const render = renderers[row.id];
 
