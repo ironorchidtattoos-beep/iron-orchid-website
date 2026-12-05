@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+
+<title>Iron Orchid | Owner Dashboard</title>
+
+<link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+<div id="loading">
+  Verifying owner access...
+</div>
+
+<div id="dashboard" hidden>
+
+<header class="header">
+  <div class="brand">
+    <h1>IRON ORCHID</h1>
+    <p>Website Management</p>
+  </div>
+
+  <button id="sign-out">Sign Out</button>
+</header>
+
+<main class="container">
+
+<section class="welcome">
+  <h2>Owner Dashboard</h2>
+  <p id="owner-email"></p>
+  <p>Manage your website from one place.</p>
+</section>
+
+<div class="dashboard-grid">
+
+  <button class="dashboard-card" data-panel="portfolio">
+    <span class="card-icon">📸</span>
+    <h3>Portfolio</h3>
+    <p>Manage your artwork and photos</p>
+  </button>
+
+  <button class="dashboard-card" data-panel="website">
+    <span class="card-icon">✏️</span>
+    <h3>Website Editor</h3>
+    <p>Edit website content and services</p>
+  </button>
+
+  <button class="dashboard-card" data-panel="artists">
+    <span class="card-icon">👥</span>
+    <h3>Artists</h3>
+    <p>Manage artist profiles</p>
+  </button>
+
+  <button class="dashboard-card" data-panel="locations">
+    <span class="card-icon">📍</span>
+    <h3>Locations</h3>
+    <p>Kentucky and Alabama</p>
+  </button>
+
+  <button class="dashboard-card" data-panel="booking">
+    <span class="card-icon">📅</span>
+    <h3>Booking</h3>
+    <p>Manage INKED booking links</p>
+  </button>
+
+  <button class="dashboard-card" data-panel="specials">
+    <span class="card-icon">🎁</span>
+    <h3>Specials</h3>
+    <p>Promotions and gift certificates</p>
+  </button>
+
+  <button class="dashboard-card" disabled>
+    <span class="card-icon">📊</span>
+    <h3>Analytics</h3>
+    <p>Coming soon</p>
+  </button>
+
+  <button class="dashboard-card" disabled>
+    <span class="card-icon">🔎</span>
+    <h3>SEO</h3>
+    <p>Coming soon</p>
+  </button>
+
+  <button class="dashboard-card" disabled>
+    <span class="card-icon">⭐</span>
+    <h3>Reviews</h3>
+    <p>Coming soon</p>
+  </button>
+
+  <button class="dashboard-card" disabled>
+    <span class="card-icon">⚙️</span>
+    <h3>Settings</h3>
+    <p>Coming soon</p>
+  </button>
+
+</div>
+
+<section id="portfolio" class="editor-panel" hidden>
+
+  <h2>Portfolio Manager</h2>
+
+  <label for="photo-upload">Upload artwork</label>
+  <input type="file" id="photo-upload"
+    accept="image/jpeg,image/png,image/webp" multiple>
+
+  <label for="photo-url">Public image URL</label>
+  <input type="url" id="photo-url">
+
+  <label for="photo-description">Description</label>
+  <input type="text" id="photo-description">
+
+  <button id="add-photo">Add Artwork</button>
+
+  <div id="portfolio-list"></div>
+
+</section>
+
+<section id="website" class="editor-panel" hidden>
+
+  <h2>Website Editor</h2>
+
+  <label for="website-heading">Homepage heading</label>
+  <input type="text" id="website-heading">
+
+  <label for="website-description">Business description</label>
+  <textarea id="website-description" rows="6"></textarea>
+
+  <div id="services-list"></div>
+
+  <button id="add-service">Add Service</button>
+
+</section>
+
+<section id="artists" class="editor-panel" hidden>
+
+  <h2>Artist Management</h2>
+
+  <div id="artists-list"></div>
+
+  <button id="add-artist">Add Artist</button>
+
+</section>
+
+<section id="locations" class="editor-panel" hidden>
+
+  <h2>Manage Locations</h2>
+
+  <div id="locations-list"></div>
+
+</section>
+
+<section id="booking" class="editor-panel" hidden>
+
+  <h2>Booking Settings</h2>
+
+  <label for="kentucky-booking">
+    Kentucky Booking URL
+  </label>
+
+  <input type="url" id="kentucky-booking"
+    placeholder="https://">
+
+  <label for="alabama-booking">
+    Alabama Booking URL
+  </label>
+
+  <input type="url" id="alabama-booking"
+    placeholder="https://">
+
+</section>
+
+<section id="specials" class="editor-panel" hidden>
+
+  <h2>Specials and Promotions</h2>
+
+  <div id="specials-list"></div>
+
+  <button id="add-special">Add Promotion</button>
+
+</section>
+
+<section class="publish-section">
+
+  <h2>Website Changes</h2>
+
+  <button id="save-draft">Save Draft</button>
+
+  <button id="publish">Publish Changes</button>
+
+  <p id="status" role="status"
+    aria-live="polite"></p>
+
+</section>
+
+<a class="view-website" href="/"
+   target="_blank" rel="noopener noreferrer">
+  View Live Website
+</a>
+
+</main>
+
+<footer>
+  Iron Orchid Tattoo &amp; Piercing
+</footer>
+
+</div>
+
+<script src="config.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script>
+window.IRON_ORCHID_DB = window.supabase.createClient(
+  "https://cnkykmmkkliaxpnahcdi.supabase.co",
+  "sb_publishable_Ab3GT121bGhrqWl__U7wUQ_7HEEu75H",
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      flowType: "pkce"
+    }
+  }
+);
+</script>
+
+<script src="dashboard.js" defer></script>
+
+</body>
+</html>
