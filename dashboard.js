@@ -160,7 +160,7 @@ function render() {
     ["location", "Location"],
     ["bio", "Biography"],
     ["bookingUrl", "Previous booking URL (reference only; no longer used publicly)"],
-    ["alabamaStatus", "Foley booking status (Crystal and Jimmy only)"],
+    ["alabamaStatus", "Foley booking status (Crystal, Jimmy and Dyllon)"],
     ["alabamaUrl", "Foley existing booking URL (optional general fallback)"],
     ["alabamaTattooUrl", "Foley tattoo booking URL"],
     ["alabamaPiercingUrl", "Foley piercing booking URL"],
