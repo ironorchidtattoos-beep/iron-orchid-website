@@ -90,7 +90,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!links.length && safeUrl(general)) links.push({label: "", url: general});
     const start = String(artist.kentuckyStart || "");
     const end = String(artist.kentuckyEnd || "");
-    if (location === "alabama" && !guest) return null;
+    const foleyApprentice = /^dyllon(?:\s*[-–—]\s*apprentice)?$/i.test(String(artist.name || "").trim());
+    if (location === "alabama" && !guest && !foleyApprentice) return null;
     if (status === "hidden") return null;
     // Existing profiles remain visible in their listed location while links are configured.
     const listed = location === "kentucky"
@@ -111,7 +112,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const placeNames = {kentucky:"Radcliff, Kentucky",alabama:"Foley, Alabama"};
-  const studioNames = {kentucky:"Iron Orchid Tattoo & Piercing",alabama:"Crystal & Jimmy at Studio 251"};
+  const studioNames = {kentucky:"Iron Orchid Tattoo & Piercing",alabama:"Iron Orchid artists at Studio 251"};
   let selectedLocation = pageLocation, selectedService = "", selectedArtist = null;
   let bookingArtists = [];
   function choices(artists, location, service) {
