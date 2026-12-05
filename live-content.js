@@ -163,6 +163,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(!list.length) root.append(element("p","No online " + selectedService.toLowerCase() + " booking links are currently available for this location."));
       for(const choice of list) {
         const card=element("article","","tile");
+        if(safeUrl(choice.artist.photoUrl)){const image=element("img","","booking-portrait");image.src=choice.artist.photoUrl;image.alt=choice.artist.name+" profile photo";image.loading="lazy";image.onerror=()=>image.remove();card.append(image);}
         card.append(element("h3",choice.artist.name),element("p",choice.artist.specialty),element("p",choice.detail));
         card.append(action("Choose " + choice.artist.name,()=>{selectedArtist=choice;renderBooking(bookingArtists);}));
         root.append(card);
@@ -196,6 +197,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!items.length) root.append(element("p","Artist profiles coming soon."));
     items.forEach(artist => {
       const card = element("article","","artist-card");
+      const placeholder = () => {
+        const mark = element("div",String(artist.name || "").trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase(),"artist-portrait-placeholder");
+        mark.setAttribute("aria-hidden","true");
+        return mark;
+      };
+      if (safeUrl(artist.photoUrl)) {
+        const image=element("img","","artist-portrait");image.src=artist.photoUrl;image.alt=artist.name+" profile photo";image.loading="lazy";image.decoding="async";image.onerror=()=>image.replaceWith(placeholder());card.append(image);
+      } else card.append(placeholder());
       card.append(element("p",artist.specialty || "Artist","artist-label"),element("h3",artist.name),element("p",artist.bio,"artist-bio"));
       for (const location of pageLocation ? [pageLocation] : ["kentucky","alabama"]) {
         const state = bookingState(artist, location);

@@ -313,3 +313,5 @@ footer {
     font-size: 17px;
   }
 }
+
+.portrait-editor{padding:16px;background:var(--black);border:1px solid var(--border);border-radius:8px;margin-bottom:16px}.portrait-editor img{display:block;width:min(100%,240px);aspect-ratio:4/5;object-fit:cover;object-position:center 35%;border-radius:8px;margin-bottom:12px}.portrait-editor input[type=file]{width:100%;max-width:100%;min-width:0;padding:10px}.portrait-editor p{font-size:.83rem;overflow-wrap:anywhere}
