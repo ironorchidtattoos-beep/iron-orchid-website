@@ -88,13 +88,22 @@ function renderList(section, elementId, fields) {
 
     fields.forEach(([key, title]) => {
       const label = document.createElement("label");
-      const input = document.createElement("input");
+      const input = document.createElement(key.endsWith("Status") ? "select" : "input");
 
       input.id = section + "-" + index + "-" + key;
       label.htmlFor = input.id;
       label.textContent = title;
 
-      input.type = (key === "src" || key === "bookingUrl") ? "url" : "text";
+      if (key.endsWith("Status")) {
+        for (const [value, label] of [["", "Not configured"], ["open", "Books open"], ["closed", "Books closed"], ["hidden", "Not at this location"]]) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          input.append(option);
+        }
+      } else {
+        input.type = key.endsWith("Url") || key === "src" ? "url" : /(?:Start|End)$/.test(key) ? "date" : "text";
+      }
       input.value = item[key] || "";
 
       input.addEventListener("input", () => {
@@ -145,7 +154,13 @@ function render() {
     ["specialty", "Specialty"],
     ["location", "Location"],
     ["bio", "Biography"],
-    ["bookingUrl", "Individual booking URL (HTTPS)"]
+    ["bookingUrl", "Previous booking URL (reference only; no longer used publicly)"],
+    ["alabamaStatus", "Foley booking status (Crystal and Jimmy only)"],
+    ["alabamaUrl", "Foley artist-specific booking URL"],
+    ["kentuckyStatus", "Radcliff booking status"],
+    ["kentuckyUrl", "Radcliff artist-specific booking URL"],
+    ["kentuckyStart", "Kentucky guest visit starts (optional for residents)"],
+    ["kentuckyEnd", "Kentucky guest visit ends (optional for residents)"]
   ]);
 
   renderList("services", "services-list", [
@@ -237,6 +252,16 @@ async function loadContent() {
 }
 
 function validate() {
+  for (const artist of content.artists.items) {
+    for (const loc of ["kentucky", "alabama"]) {
+      const url = artist[loc + "Url"];
+      if (url && !validUrl(url.trim())) throw new Error("Use HTTPS for " + loc + " booking: " + artist.name);
+      if (artist[loc + "Status"] === "open" && !validUrl((url || "").trim())) throw new Error("Add an individual " + loc + " booking link for " + artist.name);
+    }
+    const start = artist.kentuckyStart || "", end = artist.kentuckyEnd || "";
+    const guest = /^(crystal|jimmy)\s+smalls$/i.test((artist.name || "").trim());
+    if ((start || end || (guest && artist.kentuckyStatus === "open")) && (!start || !end || start > end)) throw new Error("Enter both valid Kentucky guest dates for " + artist.name);
+  }
   for (const artist of content.artists.items) {
     if (artist.bookingUrl && !validUrl(artist.bookingUrl.trim())) {
       throw new Error("Individual booking links must use HTTPS: " + (artist.name || "Artist"));
