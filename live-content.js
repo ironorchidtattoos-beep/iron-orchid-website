@@ -146,6 +146,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         element("p", artist.bio)
       );
 
+      if (typeof artist.bookingUrl === "string" && safeUrl(artist.bookingUrl.trim())) {
+        const book = element("a", "Book with " + artist.name, "btn");
+        book.href = artist.bookingUrl.trim();
+        card.append(book);
+      }
+
       root.append(card);
     });
   }
