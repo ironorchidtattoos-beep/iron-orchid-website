@@ -68,6 +68,82 @@ function markChanged(section) {
   status("Unsaved changes");
 }
 
+let portraitUploadBusy = false;
+
+function renderPortrait(card, artist, index) {
+  const panel = document.createElement("div");
+  panel.className = "portrait-editor";
+  const heading = document.createElement("h3");
+  heading.textContent = "Profile photo";
+  panel.append(heading);
+  if (validUrl(artist.photoUrl)) {
+    const image = document.createElement("img");
+    image.src = artist.photoUrl;
+    image.alt = "Profile photo preview";
+    panel.append(image);
+  } else {
+    const empty = document.createElement("p");
+    empty.textContent = "No profile photo added yet.";
+    panel.append(empty);
+  }
+  const label = document.createElement("label");
+  label.htmlFor = "portrait-upload-" + index;
+  label.textContent = "Choose or replace artist photo";
+  const input = document.createElement("input");
+  input.id = label.htmlFor;
+  input.type = "file";
+  input.accept = "image/jpeg,image/png,image/webp";
+  input.disabled = portraitUploadBusy;
+  const help = document.createElement("p");
+  help.textContent = "JPG, PNG or WEBP · Up to 10 MB. Upload only photos you have permission to publish. Photos are stored publicly; publish changes to display them on the website.";
+  panel.append(label,input,help);
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file || portraitUploadBusy) return;
+    if (!confirm("Upload this public profile photo?")) {input.value="";return;}
+    const types = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+    if (!types[file.type] || file.size > 10000000 || !file.size) {
+      status("Choose a nonempty JPG, PNG or WEBP photo under 10 MB.",true);input.value="";return;
+    }
+    portraitUploadBusy = true;
+    const disabled = [];
+    for (const control of document.querySelectorAll("#dashboard button, #dashboard input, #dashboard select, #dashboard textarea")) {
+      if (!control.disabled) {control.disabled=true;disabled.push(control);}
+    }
+    try {
+      status("Uploading artist photo…");
+      if (!(await verifyOwner())) return;
+      const path = "artist-portraits/" + crypto.randomUUID() + "." + types[file.type];
+      const bucket = db.storage.from("portfolio");
+      const result = await bucket.upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+      if (result.error) throw result.error;
+      const {data} = bucket.getPublicUrl(path);
+      if (!validUrl(data.publicUrl)) throw new Error("Photo URL unavailable.");
+      artist.photoUrl = data.publicUrl;
+      markChanged("artists");
+      status("Artist photo uploaded. Tap Publish Changes to display it on the website.");
+    } catch(error) {
+      status(error.message || "Artist photo upload failed.",true);
+    } finally {
+      portraitUploadBusy=false;
+      for(const control of disabled) control.disabled=false;
+      input.value="";
+      render();
+    }
+  };
+  if (artist.photoUrl) {
+    const remove=document.createElement("button");
+    remove.type="button";
+    remove.textContent="Remove profile photo";
+    remove.onclick=()=>{
+      if(portraitUploadBusy || !confirm("Remove this photo from the profile? The uploaded file will remain in storage.")) return;
+      delete artist.photoUrl;markChanged("artists");render();
+    };
+    panel.append(remove);
+  }
+  card.append(panel);
+}
+
 function renderList(section, elementId, fields) {
   const root = $(elementId);
   root.replaceChildren();
@@ -85,6 +161,8 @@ function renderList(section, elementId, fields) {
       img.loading = "lazy";
       card.appendChild(img);
     }
+
+    if (section === "artists") renderPortrait(card,item,index);
 
     fields.forEach(([key, title]) => {
       const label = document.createElement("label");
@@ -264,6 +342,7 @@ async function loadContent() {
 }
 
 function validate() {
+  for(const artist of content.artists.items) if(artist.photoUrl && !validUrl(artist.photoUrl)) throw new Error("Artist profile photos require HTTPS URLs.");
   for (const artist of content.artists.items) {
     for (const loc of ["kentucky", "alabama"]) {
       const urls = ["Url", "TattooUrl", "PiercingUrl"].map(key => String(artist[loc + key] || "").trim()).filter(Boolean);
@@ -296,6 +375,7 @@ function validate() {
 }
 
 async function publish() {
+  if(portraitUploadBusy) return;
   try {
     validate();
 
