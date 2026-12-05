@@ -80,7 +80,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   function bookingState(artist, location) {
     const guest = visitingArtist(artist);
     const status = artist[location + "Status"];
-    const url = String(artist[location + "Url"] || "").trim();
+    const links = [["Tattoo", "TattooUrl"], ["Piercing", "PiercingUrl"]].map(([label, key]) => ({label, url: String(artist[location + key] || "").trim()})).filter(link => safeUrl(link.url));
+    const general = String(artist[location + "Url"] || "").trim();
+    if (!links.length && safeUrl(general)) links.push({label: "", url: general});
     const start = String(artist.kentuckyStart || "");
     const end = String(artist.kentuckyEnd || "");
     if (location === "alabama" && !guest) return null;
@@ -92,12 +94,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!status && !listed && !guest) return null;
     const datesValid = /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && start <= end;
     const dated = location === "kentucky" && (guest || start || end);
-    const open = status === "open" && safeUrl(url) && (!dated || (datesValid && end >= localDate(location)));
+    const open = status === "open" && links.length > 0 && (!dated || (datesValid && end >= localDate(location)));
     return {
       open,
-      url: open ? url : "",
+      links: open ? links : [],
       detail: open ? (dated ? "Guest appointments: " + start + " to " + end : "Request an appointment")
-        : status === "open" && !safeUrl(url) ? "Online booking not configured"
+        : status === "open" && !links.length ? "Online booking not configured"
         : !status && !guest ? "Contact the studio for availability"
         : "Books closed"
     };
@@ -109,9 +111,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const row = element("div");
     row.style.margin = "16px 0";
     row.append(element("h4", artist.name), element("p", state.detail));
-    if (state.open) {
-      const link = element("a", "Book with " + artist.name, "btn");
-      link.href = state.url;
+    for (const booking of state.links) {
+      const link = element("a", booking.label ? "Book " + booking.label : "Book with " + artist.name, "btn");
+      link.href = booking.url;
+      link.style.margin = "4px";
       row.append(link);
     }
     return row;
@@ -150,9 +153,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!state) continue;
         const label = location === "kentucky" ? "Radcliff, KY" : "Foley, AL";
         card.append(element("p", label + ": " + state.detail));
-        if (state.open) {
-          const book = element("a", "Book " + label, "btn");
-          book.href = state.url;
+        for (const booking of state.links) {
+          const book = element("a", "Book " + (booking.label ? booking.label + " — " : "") + label, "btn");
+          book.href = booking.url;
+          book.style.margin = "4px";
           card.append(book);
         }
       }
