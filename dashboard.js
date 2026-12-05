@@ -94,7 +94,7 @@ function renderList(section, elementId, fields) {
       label.htmlFor = input.id;
       label.textContent = title;
 
-      input.type = key === "src" ? "url" : "text";
+      input.type = (key === "src" || key === "bookingUrl") ? "url" : "text";
       input.value = item[key] || "";
 
       input.addEventListener("input", () => {
@@ -144,7 +144,8 @@ function render() {
     ["name", "Artist name"],
     ["specialty", "Specialty"],
     ["location", "Location"],
-    ["bio", "Biography"]
+    ["bio", "Biography"],
+    ["bookingUrl", "Individual booking URL (HTTPS)"]
   ]);
 
   renderList("services", "services-list", [
@@ -236,6 +237,11 @@ async function loadContent() {
 }
 
 function validate() {
+  for (const artist of content.artists.items) {
+    if (artist.bookingUrl && !validUrl(artist.bookingUrl.trim())) {
+      throw new Error("Individual booking links must use HTTPS: " + (artist.name || "Artist"));
+    }
+  }
   for (const url of [
     content.booking.kentucky,
     content.booking.alabama
