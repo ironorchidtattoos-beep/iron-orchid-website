@@ -88,13 +88,17 @@ function renderList(section, elementId, fields) {
 
     fields.forEach(([key, title]) => {
       const label = document.createElement("label");
-      const input = document.createElement(key.endsWith("Status") ? "select" : "input");
+      const input = document.createElement((key.endsWith("Status") || key === "siteLocation") ? "select" : "input");
 
       input.id = section + "-" + index + "-" + key;
       label.htmlFor = input.id;
       label.textContent = title;
 
-      if (key.endsWith("Status")) {
+      if (key === "siteLocation") {
+        for (const [value, text] of [["", "Unassigned — not on location pages"], ["kentucky", "Radcliff, Kentucky"], ["alabama", "Foley, Alabama"], ["both", "Both locations"]]) {
+          const option = document.createElement("option"); option.value = value; option.textContent = text; input.append(option);
+        }
+      } else if (key.endsWith("Status")) {
         for (const [value, label] of [["", "Not configured"], ["open", "Books open"], ["closed", "Books closed"], ["hidden", "Not at this location"]]) {
           const option = document.createElement("option");
           option.value = value;
@@ -146,7 +150,8 @@ function render() {
 
   renderList("gallery", "portfolio-list", [
     ["src", "Image URL"],
-    ["alt", "Image description"]
+    ["alt", "Image description"],
+    ["siteLocation", "Show at location"]
   ]);
 
   renderList("artists", "artists-list", [
@@ -170,21 +175,24 @@ function render() {
   renderList("services", "services-list", [
     ["name", "Service name"],
     ["description", "Description"],
-    ["price", "Price"]
+    ["price", "Price"],
+    ["siteLocation", "Show at location"]
   ]);
 
   renderList("locations", "locations-list", [
     ["name", "Location name"],
     ["address", "Address"],
     ["phone", "Phone number"],
-    ["hours", "Business hours"]
+    ["hours", "Business hours"],
+    ["siteLocation", "Show at location"]
   ]);
 
   renderList("specials", "specials-list", [
     ["title", "Promotion title"],
     ["description", "Description"],
     ["price", "Price"],
-    ["expiration", "Expiration date"]
+    ["expiration", "Expiration date"],
+    ["siteLocation", "Show at location"]
   ]);
 }
 

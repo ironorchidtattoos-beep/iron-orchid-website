@@ -8,6 +8,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const SUPABASE_KEY =
     "sb_publishable_Ab3GT121bGhrqWl__U7wUQ_7HEEu75H";
 
+  const pageLocation = document.body.dataset.siteLocation || "";
+  function scopedItems(items) {
+    return (Array.isArray(items) ? items : []).filter(item => item && (!pageLocation || item.siteLocation === pageLocation || item.siteLocation === "both"));
+  }
+
   function safeUrl(value) {
     try {
       return new URL(value).protocol === "https:";
@@ -32,7 +37,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     gallery.replaceChildren();
 
-    data.items.forEach(item => {
+    scopedItems(data.items).forEach(item => {
       if (!safeUrl(item.src)) return;
 
       const figure = element("figure");
@@ -107,7 +112,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const placeNames = {kentucky:"Radcliff, Kentucky",alabama:"Foley, Alabama"};
   const studioNames = {kentucky:"Iron Orchid Tattoo & Piercing",alabama:"Crystal & Jimmy at Studio 251"};
-  let selectedLocation = "", selectedService = "", selectedArtist = null;
+  let selectedLocation = pageLocation, selectedService = "", selectedArtist = null;
   let bookingArtists = [];
   function choices(artists, location, service) {
     return artists.flatMap(artist => {
@@ -141,7 +146,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     root.append(element("h3",placeNames[selectedLocation]),element("p",studioNames[selectedLocation]));
-    root.append(action("Change location",()=>{selectedLocation="";selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
+    if(pageLocation) {
+      const change=element("a","Switch location","btn outline");change.href=pageLocation==="kentucky"?"foley.html#booking":"radcliff.html#booking";root.append(change);
+    } else root.append(action("Change location",()=>{selectedLocation="";selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
     if (!selectedService) {
       root.append(element("h3","What are you booking?"));
       for(const service of ["Tattoo","Piercing"]) root.append(action(service,()=>{selectedService=service;selectedArtist=null;renderBooking(bookingArtists);}));
@@ -182,21 +189,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderArtists(data) {
     const root = document.getElementById("team-list");
     if (!root || !Array.isArray(data.items)) return;
-    const items = data.items.filter(item => item && item.name);
-    if (!items.length) return;
+    const items = data.items.filter(item => item && item.name && (!pageLocation || bookingState(item,pageLocation)));
+    if (!items.length && !pageLocation) return;
     root.replaceChildren();
+    if (!items.length) root.append(element("p","Artist profiles coming soon."));
     items.forEach(artist => {
       const card = element("article");
       card.style.marginBottom = "24px";
       card.append(element("h3", artist.name), element("p", artist.specialty), element("p", artist.location), element("p", artist.bio));
-      for (const location of ["kentucky","alabama"]) {
+      for (const location of pageLocation ? [pageLocation] : ["kentucky","alabama"]) {
         const state = bookingState(artist, location);
         if (!state) continue;
         card.append(element("p",placeNames[location] + ": " + state.detail));
       }
       const link=element("a","Choose location & service","btn");
       link.href="#booking";
-      link.addEventListener("click",()=>{selectedLocation="";selectedService="";selectedArtist=null;renderBooking(bookingArtists);});
+      link.addEventListener("click",()=>{selectedLocation=pageLocation;selectedService="";selectedArtist=null;renderBooking(bookingArtists);});
       card.append(link);root.append(card);
     });
   }
@@ -206,12 +214,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!section) return;
 
-    if (data.heading) {
+    if (!pageLocation && data.heading) {
       section.querySelector("h2").textContent =
         data.heading;
     }
 
-    if (data.description) {
+    if (!pageLocation && data.description) {
       const description = element(
         "p", data.description
       );
@@ -223,11 +231,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!grid || !Array.isArray(data.items)) return;
 
-    const items = data.items.filter(item => item.name);
+    const items = scopedItems(data.items).filter(item => item.name);
 
-    if (!items.length) return;
+    if (!items.length && !pageLocation) return;
 
     grid.replaceChildren();
+    if (!items.length) grid.append(element("p","Service details coming soon. Contact your artist for pricing."));
 
     items.forEach(service => {
       const card = element("article", "", "tile");
@@ -251,7 +260,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!section || !Array.isArray(data.items)) return;
 
-    const items = data.items.filter(item =>
+    const items = scopedItems(data.items).filter(item =>
       item.name &&
       (item.address || item.phone || item.hours)
     );
@@ -276,13 +285,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // Preserve the existing studio contact information.
-    section.append(root);
+    if (pageLocation) {
+      const contact = section.querySelector("[data-location-contact]");
+      if (contact) contact.replaceChildren(root); else section.append(root);
+    } else section.append(root);
   }
 
   function renderSpecials(data) {
+    if (document.body.dataset.locationHub === "true") return;
     if (!Array.isArray(data.items)) return;
 
-    const items = data.items.filter(item => {
+    const items = scopedItems(data.items).filter(item => {
       if (!item.title) return false;
       if (!item.expiration) return true;
 
