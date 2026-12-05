@@ -156,9 +156,13 @@ function render() {
     ["bio", "Biography"],
     ["bookingUrl", "Previous booking URL (reference only; no longer used publicly)"],
     ["alabamaStatus", "Foley booking status (Crystal and Jimmy only)"],
-    ["alabamaUrl", "Foley artist-specific booking URL"],
+    ["alabamaUrl", "Foley existing booking URL (optional general fallback)"],
+    ["alabamaTattooUrl", "Foley tattoo booking URL"],
+    ["alabamaPiercingUrl", "Foley piercing booking URL"],
     ["kentuckyStatus", "Radcliff booking status"],
-    ["kentuckyUrl", "Radcliff artist-specific booking URL"],
+    ["kentuckyUrl", "Radcliff existing booking URL (optional general fallback)"],
+    ["kentuckyTattooUrl", "Radcliff tattoo booking URL"],
+    ["kentuckyPiercingUrl", "Radcliff piercing booking URL"],
     ["kentuckyStart", "Kentucky guest visit starts (optional for residents)"],
     ["kentuckyEnd", "Kentucky guest visit ends (optional for residents)"]
   ]);
@@ -254,9 +258,9 @@ async function loadContent() {
 function validate() {
   for (const artist of content.artists.items) {
     for (const loc of ["kentucky", "alabama"]) {
-      const url = artist[loc + "Url"];
-      if (url && !validUrl(url.trim())) throw new Error("Use HTTPS for " + loc + " booking: " + artist.name);
-      if (artist[loc + "Status"] === "open" && !validUrl((url || "").trim())) throw new Error("Add an individual " + loc + " booking link for " + artist.name);
+      const urls = ["Url", "TattooUrl", "PiercingUrl"].map(key => String(artist[loc + key] || "").trim()).filter(Boolean);
+      if (urls.some(url => !validUrl(url))) throw new Error("Use HTTPS for " + loc + " booking: " + artist.name);
+      if (artist[loc + "Status"] === "open" && !urls.length) throw new Error("Add at least one individual " + loc + " booking link for " + artist.name);
     }
     const start = artist.kentuckyStart || "", end = artist.kentuckyEnd || "";
     const guest = /^(crystal|jimmy)\s+smalls$/i.test((artist.name || "").trim());
