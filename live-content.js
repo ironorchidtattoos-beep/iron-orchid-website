@@ -292,6 +292,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function renderSpecials(data) {
+    if (document.body.dataset.locationHub === "true") return;
     if (!Array.isArray(data.items)) return;
 
     const items = scopedItems(data.items).filter(item => {
