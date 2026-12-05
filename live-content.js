@@ -195,15 +195,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     root.replaceChildren();
     if (!items.length) root.append(element("p","Artist profiles coming soon."));
     items.forEach(artist => {
-      const card = element("article");
-      card.style.marginBottom = "24px";
-      card.append(element("h3", artist.name), element("p", artist.specialty), element("p", artist.location), element("p", artist.bio));
+      const card = element("article","","artist-card");
+      card.append(element("p",artist.specialty || "Artist","artist-label"),element("h3",artist.name),element("p",artist.bio,"artist-bio"));
       for (const location of pageLocation ? [pageLocation] : ["kentucky","alabama"]) {
         const state = bookingState(artist, location);
         if (!state) continue;
-        card.append(element("p",placeNames[location] + ": " + state.detail));
+        card.append(element("p",placeNames[location] + ": " + state.detail,"artist-availability"));
       }
-      const link=element("a","Choose location & service","btn");
+      const link=element("a",pageLocation?"Explore booking":"Choose location & service","btn");
       link.href="#booking";
       link.addEventListener("click",()=>{selectedLocation=pageLocation;selectedService="";selectedArtist=null;renderBooking(bookingArtists);});
       card.append(link);root.append(card);
@@ -237,7 +236,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!items.length && !pageLocation) return;
 
     grid.replaceChildren();
-    if (!items.length) grid.append(element("p","Service details coming soon. Contact your artist for pricing."));
+    if (!items.length) {
+      for (const [name,description] of [["Custom tattoos","Ask your artist for a personalized quote."],["Body piercing","Ask your piercer about placements, jewelry and pricing."]]) {
+        const card=element("article","","tile");card.append(element("h3",name),element("p",description));const link=element("a","Explore booking");link.href="#booking";card.append(link);grid.append(card);
+      }
+    }
 
     items.forEach(service => {
       const card = element("article", "", "tile");
