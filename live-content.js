@@ -352,12 +352,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(!listing&&!write&&!items.length)return;
     const section=element("section","","wrap section review-section");
     section.id="reviews";
-    const title=pageLocation==="kentucky"?"Iron Orchid Tattoo & Piercing":"Studio 251 — Foley host studio";
+    const title=pageLocation==="kentucky"?"Iron Orchid Tattoo & Piercing":"Iron Orchid — Foley, Alabama";
     section.append(element("p","Client experiences","eyebrow"),element("h2","What clients are saying."));
     if(listing||write){
       const card=element("article","","tile review-summary");
       card.append(element("h3",title),element("p","Google reviews"));
-      if(pageLocation==="alabama")card.append(element("p","These Google reviews are for Studio 251 as a whole, not exclusively for Iron Orchid artists."));
+      if(pageLocation==="alabama")card.append(element("p","Reviews for the Iron Orchid Google Business Profile in Foley, Alabama."));
       const rating=Number(v.rating),count=Number(v.count);
       if(listing&&rating>=1&&rating<=5&&Number.isInteger(count)&&count>0&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v.checkedDate||"")){
         card.append(element("p",rating.toFixed(1)+" / 5 ★","review-rating"),element("p",count.toLocaleString()+" Google reviews · Verified "+v.checkedDate+" (not live)"));

@@ -297,7 +297,7 @@ function renderList(section, elementId, fields) {
 function renderReviewSettings() {
   const root=$("review-settings");
   root.replaceChildren();
-  for(const [loc,title] of [["kentucky","Iron Orchid — Radcliff, Kentucky"],["alabama","Studio 251 (host studio) — Foley, Alabama"]]){
+  for(const [loc,title] of [["kentucky","Iron Orchid — Radcliff, Kentucky"],["alabama","Iron Orchid — Foley, Alabama"]]){
     const settings=content.reviews[loc] ||= {};
     const card=document.createElement("div");card.className="editor-item";
     const heading=document.createElement("h3");heading.textContent=title;card.append(heading);
