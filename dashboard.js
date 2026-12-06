@@ -294,7 +294,48 @@ function renderList(section, elementId, fields) {
   });
 }
 
+function renderReviewSettings() {
+  const root=$("review-settings");
+  root.replaceChildren();
+  for(const [loc,title] of [["kentucky","Iron Orchid — Radcliff, Kentucky"],["alabama","Studio 251 (host studio) — Foley, Alabama"]]){
+    const settings=content.reviews[loc] ||= {};
+    const card=document.createElement("div");card.className="editor-item";
+    const heading=document.createElement("h3");heading.textContent=title;card.append(heading);
+    for(const [key,label,type] of [["listingUrl","Google Maps / reviews listing URL","url"],["writeUrl","Google leave-a-review URL","url"],["rating","Verified Google rating (optional, 1–5)","number"],["count","Verified number of Google reviews (optional)","number"],["checkedDate","Date verified (required for rating/count)","date"]]){
+      const input=document.createElement("input");input.type=type;input.id="review-"+loc+"-"+key;input.value=settings[key]??"";
+      if(key==="rating"){input.min="1";input.max="5";input.step="0.1";}
+      if(key==="count"){input.min="1";input.step="1";}
+      const caption=document.createElement("label");caption.htmlFor=input.id;caption.textContent=label;
+      input.oninput=()=>{settings[key]=input.value;markChanged("reviews");};
+      card.append(caption,input);
+    }
+    root.append(card);
+  }
+  renderList("reviews","testimonials-list",[["name","Approved customer display name"],["quote","Customer testimonial"],["siteLocation","Location (choose the actual location, not Both)"]]);
+}
+function validGoogleReviewUrl(value){
+  if(!validUrl(value))return false;
+  const url=new URL(value);
+  return !url.username&&!url.password&&(
+    (["google.com","www.google.com","maps.google.com"].includes(url.hostname)&&(url.pathname.startsWith("/maps")||url.hostname==="maps.google.com"))||
+    (url.hostname==="maps.app.goo.gl")||
+    (url.hostname==="g.page")||
+    (url.hostname==="search.google.com"&&url.pathname.startsWith("/local/writereview"))
+  );
+}
+function validateReviews(){
+  for(const loc of ["kentucky","alabama"]){
+    const v=content.reviews[loc]||{};
+    for(const key of ["listingUrl","writeUrl"])if(v[key]&&!validGoogleReviewUrl(v[key]))throw new Error("Use a Google Maps or Google review link for "+loc+".");
+    if(v.rating||v.count||v.checkedDate){
+      if(!v.listingUrl||!v.rating||!v.count||!v.checkedDate||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v.checkedDate)||isNaN(Date.parse(v.checkedDate))||v.checkedDate>new Date().toISOString().slice(0,10)||Number(v.rating)<1||Number(v.rating)>5||!Number.isFinite(Number(v.rating))||!Number.isInteger(Number(v.count))||Number(v.count)<1)throw new Error("Enter a verified rating, review count, listing URL and verification date for "+loc+", or clear the rating fields.");
+    }
+  }
+  for(const t of content.reviews.items)if(!String(t.name||"").trim()||!String(t.quote||"").trim()||!["kentucky","alabama"].includes(t.siteLocation))throw new Error("Complete each testimonial’s name, text and actual location.");
+}
+
 function render() {
+  renderReviewSettings();
   $("kentucky-booking").value =
     content.booking.kentucky || "";
 
@@ -389,7 +430,8 @@ async function loadContent() {
         { name: "Studio 251 — Foley, Alabama" }
       ]
     },
-    specials: { items: [] }
+    specials: { items: [] },
+    reviews: {kentucky:{},alabama:{},items:[]}
   };
 
   for (const key of Object.keys(content)) {
@@ -412,8 +454,8 @@ async function loadContent() {
 
     if (saved && confirm("Restore your saved draft?")) {
       const draft = JSON.parse(saved);
-      content = draft.content;
-      dirty = new Set(draft.sections);
+      for(const key of draft.sections || []) if(Object.hasOwn(content,key)&&draft.content?.[key]) content[key]=draft.content[key];
+      dirty = new Set((draft.sections||[]).filter(key=>Object.hasOwn(content,key)));
     }
   } catch {
     status("Unable to restore local draft.", true);
@@ -423,6 +465,7 @@ async function loadContent() {
 }
 
 function validate() {
+  if(dirty.has('reviews'))validateReviews();
   for(const artist of content.artists.items) for(const photo of (Array.isArray(artist.portfolio)?artist.portfolio:[])) {
     if(!validUrl(photo.src)||!["kentucky","alabama","both"].includes(photo.siteLocation)||!["tattoo","piercing"].includes(photo.service)) throw new Error("Complete artwork location and service for "+artist.name+".");
   }
@@ -529,7 +572,8 @@ function bindEvents() {
   const additions = [
     ["add-artist", "artists"],
     ["add-service", "services"],
-    ["add-special", "specials"]
+    ["add-special", "specials"],
+    ["add-testimonial", "reviews"]
   ];
 
   additions.forEach(([id, section]) => {
