@@ -37,11 +37,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     return [...individual,...studio].filter(photo=>{if(seen.has(photo.src))return false;seen.add(photo.src);return true;});
   }
 
+  // Shuffle a copy after location filtering and deduplication.
+  function shuffledGallery(photos, random = Math.random) {
+    const result = photos.slice();
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
   function renderGallery(data, artists) {
     const gallery=document.getElementById("gallery");
     if(!gallery||!pageLocation)return;
     gallery.replaceChildren();
-    const photos=combinedGallery(data,artists,pageLocation);
+    const photos=shuffledGallery(combinedGallery(data,artists,pageLocation));
     function empty(){
       if(!gallery.children.length)gallery.append(element("p","Portfolio photos coming soon."));
     }
