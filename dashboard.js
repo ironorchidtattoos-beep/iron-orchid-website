@@ -335,6 +335,8 @@ function validateReviews(){
 }
 
 function render() {
+  $("analytics-id").value=content.analytics.measurementId||"";
+  $("analytics-enabled").value=content.analytics.enabled||"off";
   renderReviewSettings();
   $("kentucky-booking").value =
     content.booking.kentucky || "";
@@ -431,7 +433,8 @@ async function loadContent() {
       ]
     },
     specials: { items: [] },
-    reviews: {kentucky:{},alabama:{},items:[]}
+    reviews: {kentucky:{},alabama:{},items:[]},
+    analytics: {measurementId:"",enabled:"off"}
   };
 
   for (const key of Object.keys(content)) {
@@ -441,7 +444,7 @@ async function loadContent() {
       content[key] = row.data;
     }
 
-    if (key !== "booking" &&
+    if (key !== "booking" && key !== "analytics" &&
         !Array.isArray(content[key].items)) {
       content[key].items = [];
     }
@@ -465,6 +468,11 @@ async function loadContent() {
 }
 
 function validate() {
+  if(dirty.has('analytics')){
+    const id=String(content.analytics.measurementId||'').trim();
+    if((id||content.analytics.enabled==='on')&&!/^G-[A-Z0-9]{4,20}$/.test(id))throw new Error('Enter a valid GA4 Measurement ID (G-...).');
+    content.analytics.measurementId=id;
+  }
   if(dirty.has('reviews'))validateReviews();
   for(const artist of content.artists.items) for(const photo of (Array.isArray(artist.portfolio)?artist.portfolio:[])) {
     if(!validUrl(photo.src)||!["kentucky","alabama","both"].includes(photo.siteLocation)||!["tattoo","piercing"].includes(photo.service)) throw new Error("Complete artwork location and service for "+artist.name+".");
@@ -556,6 +564,8 @@ function bindEvents() {
     });
 
   const bindings = [
+    ["analytics-id", "analytics", "measurementId"],
+    ["analytics-enabled", "analytics", "enabled"],
     ["kentucky-booking", "booking", "kentucky"],
     ["alabama-booking", "booking", "alabama"],
     ["website-heading", "services", "heading"],

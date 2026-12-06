@@ -73,10 +73,10 @@
     <p>Promotions and gift certificates</p>
   </button>
 
-  <button class="dashboard-card" disabled>
+  <button class="dashboard-card" data-panel="analytics">
     <span class="card-icon">📊</span>
     <h3>Analytics</h3>
-    <p>Coming soon</p>
+    <p>Visitor and booking click tracking</p>
   </button>
 
   <button class="dashboard-card" disabled>
@@ -191,6 +191,16 @@
 <h3>Customer testimonials</h3>
 <p>Only publish genuine customer feedback with permission. Do not copy Google reviews into this section. Show the actual location and use the customer's approved display name.</p>
 <div id="testimonials-list"></div><button id="add-testimonial" type="button">Add testimonial</button>
+</section>
+<section id="analytics" class="editor-panel" hidden>
+<h2>Website analytics</h2>
+<p>Connect a Google Analytics 4 web stream. Tracking is optional for visitors and begins only after they accept analytics. Reports are available in Google Analytics; this panel does not retrieve live report totals.</p>
+<label for="analytics-id">GA4 Measurement ID</label><input id="analytics-id" type="text" placeholder="G-XXXXXXXXXX" autocomplete="off">
+<label for="analytics-enabled">Website tracking</label><select id="analytics-enabled"><option value="off">Off</option><option value="on">On — visitor consent required</option></select>
+<p>Publish Changes to apply your settings. Only enter a public Measurement ID, never an API secret.</p>
+<a class="view-website" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">Open Google Analytics reports</a>
+<h3>Events tracked</h3><p>Page views, location selection, service selection, artist selection, portfolio opens and outbound booking clicks. Booking clicks are not completed appointments.</p>
+<p>In GA4, create event-scoped custom dimensions for studio_location, service_type and artist_name to report on these categories.</p>
 </section>
 <section class="publish-section">
 

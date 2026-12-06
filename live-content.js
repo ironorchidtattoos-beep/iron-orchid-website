@@ -30,6 +30,61 @@ document.addEventListener("DOMContentLoaded", async () => {
     return node;
   }
 
+  let analyticsId="", analyticsActive=false;
+  const consentKey="iron-orchid-analytics-consent-v1";
+  function track(event,params={}){
+    if(!analyticsActive)return;
+    try{window.gtag("event",event,{studio_location:pageLocation||"gateway",...params});}catch(error){}
+  }
+  function startAnalytics(){
+    if(analyticsActive||!analyticsId)return;
+    analyticsActive=true;
+    window["ga-disable-"+analyticsId]=false;
+    window.dataLayer=window.dataLayer||[];
+    window.gtag=function(){window.dataLayer.push(arguments);};
+    window.gtag("consent","default",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+    window.gtag("js",new Date());
+    window.gtag("config",analyticsId,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_referrer:document.referrer?document.referrer.split("?")[0].split("#")[0]:""});
+    const script=document.createElement("script");script.async=true;script.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(analyticsId);document.head.append(script);
+    const query=new URLSearchParams(location.search);
+    const campaigns={};
+    for(const [key,param] of [["utm_source","campaign_source"],["utm_medium","campaign_medium"],["utm_campaign","campaign_name"]]){
+      const v=query.get(key);if(v&&/^[a-zA-Z0-9_-]{1,80}$/.test(v))campaigns[param]=v;
+    }
+    track("page_view",{page_location:location.origin+location.pathname,page_title:document.title,...campaigns});
+  }
+  function configureAnalytics(settings){
+    const id=String(settings?.measurementId||"");
+    if(settings?.enabled!=="on"||!/^G-[A-Z0-9]{4,20}$/.test(id))return;
+    analyticsId=id;
+    let consent="";try{consent=localStorage.getItem(consentKey)||"";}catch(error){}
+    const panel=element("div","","analytics-consent");
+    panel.setAttribute("role","region");panel.setAttribute("aria-label","Analytics preferences");
+    const preferences=element("button","Analytics preferences","analytics-preferences");preferences.type="button";
+    const message=element("p","Allow optional Google Analytics to help us understand website visits and booking interest? Declining does not affect booking.");
+    const policy=element("a","Privacy information");policy.href="privacy.html";
+    const accept=element("button","Accept analytics","btn"), decline=element("button","Decline","btn outline");
+    accept.type=decline.type="button";
+    panel.append(message,policy,accept,decline);
+    function choose(value){
+      try{localStorage.setItem(consentKey,value);}catch(error){}
+      panel.hidden=true;
+      if(value==="yes"){startAnalytics();}
+      else if(analyticsActive){window["ga-disable-"+analyticsId]=true;analyticsActive=false;location.reload();}
+    }
+    accept.onclick=()=>choose("yes");decline.onclick=()=>choose("no");
+    preferences.onclick=()=>{panel.hidden=false;};
+    document.body.append(preferences,panel);
+    panel.hidden=consent==="yes"||consent==="no";
+    if(consent==="yes")startAnalytics();
+    document.addEventListener("click",event=>{
+      const a=event.target.closest("a[href]");if(!a)return;
+      const href=a.getAttribute("href")||"";
+      const target=/^(?:\.\/)?(radcliff|foley)\.html(?:#.*)?$/.exec(href);
+      if(target)track("location_select",{studio_location:target[1]==="radcliff"?"kentucky":"alabama"});
+    });
+  }
+
   function combinedGallery(data, artists, location) {
     const studio=(Array.isArray(data?.items)?data.items:[]).filter(photo=>photo && safeUrl(photo.src) && (photo.siteLocation===location || photo.siteLocation==="both"));
     const individual=(Array.isArray(artists)?artists:[]).filter(artist=>artist && artist.name && bookingState(artist,location)).flatMap(artist=>artistArtwork(artist,location).map(photo=>({...photo,artistName:artist.name})));
@@ -141,7 +196,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       for (const location of ["kentucky","alabama"]) {
         const card = element("article","","tile");
         card.append(element("h3",placeNames[location]),element("p",studioNames[location]));
-        card.append(action("Choose " + placeNames[location], () => {selectedLocation=location;selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
+        card.append(action("Choose " + placeNames[location], () => {selectedLocation=location;track("location_select",{studio_location:location});selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
         root.append(card);
       }
       return;
@@ -152,7 +207,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } else root.append(action("Change location",()=>{selectedLocation="";selectedService="";selectedArtist=null;renderBooking(bookingArtists);}));
     if (!selectedService) {
       root.append(element("h3","What are you booking?"));
-      for(const service of ["Tattoo","Piercing"]) root.append(action(service,()=>{selectedService=service;selectedArtist=null;renderBooking(bookingArtists);}));
+      for(const service of ["Tattoo","Piercing"]) root.append(action(service,()=>{selectedService=service;track("service_select",{studio_location:selectedLocation,service_type:service.toLowerCase()});selectedArtist=null;renderBooking(bookingArtists);}));
       return;
     }
     root.append(element("p",selectedService + " appointment"));
@@ -165,7 +220,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const card=element("article","","tile");
         if(safeUrl(choice.artist.photoUrl)){const image=element("img","","booking-portrait");image.src=choice.artist.photoUrl;image.alt=choice.artist.name+" profile photo";image.loading="lazy";image.onerror=()=>image.remove();card.append(image);}
         card.append(element("h3",choice.artist.name),element("p",choice.artist.specialty),element("p",choice.detail));
-        card.append(action("Choose " + choice.artist.name,()=>{selectedArtist=choice;renderBooking(bookingArtists);}));
+        card.append(action("Choose " + choice.artist.name,()=>{selectedArtist=choice;track("artist_select",{studio_location:selectedLocation,service_type:selectedService.toLowerCase(),artist_name:choice.artist.name});renderBooking(bookingArtists);}));
         root.append(card);
       }
       if(selectedLocation==="kentucky"){
@@ -184,7 +239,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     summary.append(element("h3","Confirm your appointment location"),element("h2",placeNames[selectedLocation]),element("p",studioNames[selectedLocation]),element("p",selectedService + " with " + current.artist.name),element("p",current.detail),element("p","You are continuing to INKED to request an appointment at the location shown above. Verify the studio and service before submitting."));
     const link=element("a","Continue to " + placeNames[selectedLocation] + " booking","btn");
     link.href=current.link.url;
-    link.addEventListener("click",event=>{if(!choices(bookingArtists,selectedLocation,selectedService).some(c=>c.artist===current.artist && c.link.url===current.link.url)){event.preventDefault();selectedArtist=null;renderBooking(bookingArtists);}});
+    link.addEventListener("click",event=>{if(!choices(bookingArtists,selectedLocation,selectedService).some(c=>c.artist===current.artist && c.link.url===current.link.url)){event.preventDefault();selectedArtist=null;renderBooking(bookingArtists);return;}track("booking_click",{studio_location:selectedLocation,service_type:selectedService.toLowerCase(),artist_name:current.artist.name});});
     summary.append(link);root.append(summary);
   }
 
@@ -228,7 +283,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       button.onclick=()=>{active=key;draw();};controls.append(button);
     }
     panel.append(controls,caption,grid);
-    panel.addEventListener("toggle",()=>{if(panel.open&&!grid.children.length)draw();});
+    panel.addEventListener("toggle",()=>{if(panel.open){track("portfolio_open",{studio_location:location,artist_name:artist.name});if(!grid.children.length)draw();}});
     card.append(panel);
   }
 
@@ -473,6 +528,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const rows = await response.json();
+    try{configureAnalytics(rows.find(row=>row.id==="analytics")?.data);}catch(error){console.warn("Analytics unavailable.");}
 
     const renderers = {
       artists: renderArtists,
