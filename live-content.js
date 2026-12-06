@@ -30,42 +30,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     return node;
   }
 
-  function renderGallery(data) {
-    const gallery = document.getElementById("gallery");
+  function combinedGallery(data, artists, location) {
+    const studio=(Array.isArray(data?.items)?data.items:[]).filter(photo=>photo && safeUrl(photo.src) && (photo.siteLocation===location || photo.siteLocation==="both"));
+    const individual=(Array.isArray(artists)?artists:[]).filter(artist=>artist && artist.name && bookingState(artist,location)).flatMap(artist=>artistArtwork(artist,location).map(photo=>({...photo,artistName:artist.name})));
+    const seen=new Set();
+    return [...individual,...studio].filter(photo=>{if(seen.has(photo.src))return false;seen.add(photo.src);return true;});
+  }
 
-    if (!gallery || !Array.isArray(data.items)) return;
-
+  function renderGallery(data, artists) {
+    const gallery=document.getElementById("gallery");
+    if(!gallery||!pageLocation)return;
     gallery.replaceChildren();
-
-    scopedItems(data.items).forEach(item => {
-      if (!safeUrl(item.src)) return;
-
-      const figure = element("figure");
-      const image = document.createElement("img");
-
-      image.src = item.src;
-      image.alt = item.alt || "Iron Orchid artwork";
-      image.loading = "lazy";
-
-      image.onerror = () => {
-        figure.remove();
-
-        if (!gallery.children.length) {
-          gallery.append(
-            element("p", "Portfolio photos coming soon.")
-          );
-        }
-      };
-
-      figure.append(image);
-      gallery.append(figure);
-    });
-
-    if (!gallery.children.length) {
-      gallery.append(
-        element("p", "Portfolio photos coming soon.")
-      );
+    const photos=combinedGallery(data,artists,pageLocation);
+    function empty(){
+      if(!gallery.children.length)gallery.append(element("p","Portfolio photos coming soon."));
     }
+    for(const photo of photos){
+      const figure=element("figure","","combined-artwork");
+      const link=element("a");link.href=photo.src;link.target="_blank";link.rel="noopener noreferrer";
+      const image=element("img");image.src=photo.src;image.alt=photo.alt||(photo.artistName?"Artwork by "+photo.artistName:"Iron Orchid artwork");image.loading="lazy";image.decoding="async";
+      image.onerror=()=>{figure.remove();empty();};
+      link.setAttribute("aria-label","View full-size "+image.alt);
+      link.append(image);figure.append(link);
+      if(photo.artistName||photo.alt)figure.append(element("figcaption",[photo.artistName,photo.alt].filter(Boolean).join(" · ")));
+      gallery.append(figure);
+    }
+    empty();
   }
 
   // Restrict public booking to the website's explicitly configured artist roster.
@@ -475,7 +465,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const rows = await response.json();
 
     const renderers = {
-      gallery: renderGallery,
       artists: renderArtists,
       services: renderServices,
       locations: renderLocations,
@@ -484,7 +473,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     const artistRow = rows.find(row => row.id === "artists");
-    renderBooking(Array.isArray(artistRow?.data?.items) ? artistRow.data.items.filter(item => item && item.name) : []);
+    const artists=Array.isArray(artistRow?.data?.items)?artistRow.data.items.filter(item=>item&&item.name):[];
+    renderBooking(artists);
+    const galleryRow=rows.find(row=>row.id==="gallery");
+    try { renderGallery(galleryRow?.data,artists); } catch(error) { console.warn("Content section: gallery",error); }
     rows.forEach(row => {
       const render = renderers[row.id];
 
