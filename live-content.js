@@ -349,6 +349,49 @@ document.addEventListener("DOMContentLoaded", async () => {
     } else section.append(root);
   }
 
+  function googleReviewUrl(value) {
+    if(!safeUrl(value))return false;
+    const u=new URL(value);
+    return !u.username&&!u.password&&((["google.com","www.google.com","maps.google.com"].includes(u.hostname)&&(u.pathname.startsWith("/maps")||u.hostname==="maps.google.com"))||u.hostname==="maps.app.goo.gl"||u.hostname==="g.page"||(u.hostname==="search.google.com"&&u.pathname.startsWith("/local/writereview")));
+  }
+  function renderReviews(data) {
+    if(!["kentucky","alabama"].includes(pageLocation))return;
+    const v=data[pageLocation]||{};
+    const items=(Array.isArray(data.items)?data.items:[]).filter(t=>t&&t.siteLocation===pageLocation&&t.name&&t.quote);
+    const listing=googleReviewUrl(v.listingUrl),write=googleReviewUrl(v.writeUrl);
+    if(!listing&&!write&&!items.length)return;
+    const section=element("section","","wrap section review-section");
+    section.id="reviews";
+    const title=pageLocation==="kentucky"?"Iron Orchid Tattoo & Piercing":"Studio 251 — Foley host studio";
+    section.append(element("p","Client experiences","eyebrow"),element("h2","What clients are saying."));
+    if(listing||write){
+      const card=element("article","","tile review-summary");
+      card.append(element("h3",title),element("p","Google reviews"));
+      if(pageLocation==="alabama")card.append(element("p","These Google reviews are for Studio 251 as a whole, not exclusively for Iron Orchid artists."));
+      const rating=Number(v.rating),count=Number(v.count);
+      if(listing&&rating>=1&&rating<=5&&Number.isInteger(count)&&count>0&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v.checkedDate||"")){
+        card.append(element("p",rating.toFixed(1)+" / 5 ★","review-rating"),element("p",count.toLocaleString()+" Google reviews · Verified "+v.checkedDate+" (not live)"));
+      }
+      const actions=element("div","","actions");
+      for(const [ok,url,label] of [[listing,v.listingUrl,"Read Google reviews"],[write,v.writeUrl,"Leave a Google review"]]){
+        if(!ok)continue;
+        const a=element("a",label,"btn outline");a.href=url;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);
+      }
+      card.append(actions);section.append(card);
+    }
+    if(items.length){
+      section.append(element("h3","Customer testimonials","review-testimonial-heading"));
+      const grid=element("div","","grid");
+      for(const t of items){
+        const card=element("figure","","tile review-quote");
+        card.append(element("blockquote",t.quote),element("figcaption",t.name));grid.append(card);
+      }
+      section.append(grid);
+    }
+    const visit=document.getElementById("visit");
+    if(visit)visit.before(section);
+  }
+
   function renderSpecials(data) {
     if (document.body.dataset.locationHub === "true") return;
     if (!Array.isArray(data.items)) return;
@@ -436,7 +479,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       artists: renderArtists,
       services: renderServices,
       locations: renderLocations,
-      specials: renderSpecials
+      specials: renderSpecials,
+      reviews: renderReviews
     };
 
     const artistRow = rows.find(row => row.id === "artists");
