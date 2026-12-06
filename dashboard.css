@@ -315,3 +315,5 @@ footer {
 }
 
 .portrait-editor{padding:16px;background:var(--black);border:1px solid var(--border);border-radius:8px;margin-bottom:16px}.portrait-editor img{display:block;width:min(100%,240px);aspect-ratio:4/5;object-fit:cover;object-position:center 35%;border-radius:8px;margin-bottom:12px}.portrait-editor input[type=file]{width:100%;max-width:100%;min-width:0;padding:10px}.portrait-editor p{font-size:.83rem;overflow-wrap:anywhere}
+
+.artist-portfolio-editor{border:1px solid var(--border);padding:16px;border-radius:8px;margin-top:20px}.artist-portfolio-editor summary{cursor:pointer;color:var(--gold);font-weight:700;padding:10px 0}.artist-artwork-editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:16px}.artist-artwork-editor-tile{min-width:0;border:1px solid var(--border);padding:10px;border-radius:6px}.artist-artwork-editor-tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}.artist-artwork-editor-tile input,.artist-artwork-editor-tile select{width:100%;margin-top:8px}.artist-portfolio-editor input[type=file]{max-width:100%}

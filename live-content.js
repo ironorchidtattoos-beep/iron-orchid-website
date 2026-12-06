@@ -188,6 +188,50 @@ document.addEventListener("DOMContentLoaded", async () => {
     summary.append(link);root.append(summary);
   }
 
+  function artistArtwork(artist, location, service="all") {
+    return (Array.isArray(artist.portfolio)?artist.portfolio:[]).filter(photo=>photo && safeUrl(photo.src) &&
+      (photo.siteLocation===location || photo.siteLocation==="both") &&
+      ["tattoo","piercing"].includes(photo.service) && (service==="all" || photo.service===service));
+  }
+
+  function renderArtistArtwork(card, artist, location) {
+    if(!location)return;
+    const photos=artistArtwork(artist,location);
+    if(!photos.length)return;
+    const panel=element("details","","artist-portfolio");
+    const summary=element("summary","View portfolio ("+photos.length+")");
+    panel.append(summary);
+    const controls=element("div","","artist-portfolio-filters");
+    const grid=element("div","","artist-portfolio-grid");
+    const caption=element("p","","artist-portfolio-count");
+    caption.setAttribute("aria-live","polite");
+    let active="all";
+    function draw(){
+      grid.replaceChildren();
+      const visible=artistArtwork(artist,location,active);
+      caption.textContent=visible.length+" artwork photo"+(visible.length===1?"":"s");
+      for(const button of controls.children)button.setAttribute("aria-pressed",String(button.dataset.category===active));
+      visible.forEach(photo=>{
+        const figure=element("figure");
+        const a=element("a");a.href=photo.src;a.target="_blank";a.rel="noopener noreferrer";
+        a.setAttribute("aria-label","Open full-size "+photo.service+" artwork by "+artist.name);
+        const image=element("img");image.src=photo.src;image.alt=photo.alt||photo.service+" artwork by "+artist.name;image.loading="lazy";image.decoding="async";
+        image.onerror=()=>figure.remove();
+        a.append(image);figure.append(a);
+        if(photo.alt)figure.append(element("figcaption",photo.alt));
+        grid.append(figure);
+      });
+    }
+    for(const [key,label] of [["all","All work"],["tattoo","Tattoos"],["piercing","Piercings"]]){
+      if(key!=="all"&&!photos.some(photo=>photo.service===key))continue;
+      const button=element("button",label);button.type="button";button.dataset.category=key;
+      button.onclick=()=>{active=key;draw();};controls.append(button);
+    }
+    panel.append(controls,caption,grid);
+    panel.addEventListener("toggle",()=>{if(panel.open&&!grid.children.length)draw();});
+    card.append(panel);
+  }
+
   function renderArtists(data) {
     const root = document.getElementById("team-list");
     if (!root || !Array.isArray(data.items)) return;
@@ -214,6 +258,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const link=element("a",pageLocation?"Explore booking":"Choose location & service","btn");
       link.href="#booking";
       link.addEventListener("click",()=>{selectedLocation=pageLocation;selectedService="";selectedArtist=null;renderBooking(bookingArtists);});
+      renderArtistArtwork(card,artist,pageLocation);
       card.append(link);root.append(card);
     });
   }

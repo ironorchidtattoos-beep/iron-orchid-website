@@ -144,6 +144,85 @@ function renderPortrait(card, artist, index) {
   card.append(panel);
 }
 
+function renderArtistPortfolio(card, artist, index) {
+  const panel=document.createElement("details");
+  panel.className="artist-portfolio-editor";
+
+  const photos=Array.isArray(artist.portfolio)?artist.portfolio:[];
+  const summary=document.createElement("summary");
+  summary.textContent="Individual portfolio ("+photos.length+" photos)";
+  panel.append(summary);
+  const help=document.createElement("p");
+  help.textContent="Add multiple images of this artist’s own work. Choose the service and location for each image. Only publish photos you have permission to share.";
+  panel.append(help);
+  const label=document.createElement("label");label.htmlFor="artwork-upload-"+index;label.textContent="Upload artwork";
+  const input=document.createElement("input");input.id=label.htmlFor;input.type="file";input.multiple=true;input.accept="image/jpeg,image/png,image/webp";input.disabled=portraitUploadBusy;
+  const locLabel=document.createElement("label");locLabel.textContent="Location for new photos";
+  const loc=document.createElement("select");
+  const serviceLabel=document.createElement("label");serviceLabel.textContent="Service for new photos";
+  const service=document.createElement("select");
+  function options(select,entries,value){
+    for(const [v,t] of entries){const opt=document.createElement("option");opt.value=v;opt.textContent=t;select.append(opt);}
+    select.value=value;
+  }
+  const locations=[["","Select location"],["kentucky","Radcliff, Kentucky"],["alabama","Foley, Alabama"],["both","Both locations"]];
+  const services=[["","Select service"],["tattoo","Tattoo"],["piercing","Piercing"]];
+  loc.id="artwork-location-"+index;locLabel.htmlFor=loc.id;
+  service.id="artwork-service-"+index;serviceLabel.htmlFor=service.id;
+  options(loc,locations,"");options(service,services,"");
+  panel.append(locLabel,loc,serviceLabel,service,label,input);
+  const feedback=document.createElement("p");feedback.setAttribute("role","status");panel.append(feedback);
+  input.onchange=async()=>{
+    const files=Array.from(input.files||[]);
+    if(!files.length||portraitUploadBusy)return;
+    const location=loc.value, category=service.value;
+    if(!location||!category){feedback.textContent="Choose a location and service first.";input.value="";return;}
+    const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+    if(files.some(f=>!types[f.type]||!f.size||f.size>10000000)){feedback.textContent="Each photo must be JPG, PNG or WEBP and no larger than 10 MB.";input.value="";return;}
+    if(!confirm("Upload "+files.length+" public artwork photos?")){input.value="";return;}
+    portraitUploadBusy=true;
+    const disabled=[];
+    for(const control of document.querySelectorAll("#dashboard button, #dashboard input, #dashboard select, #dashboard textarea")){
+      if(!control.disabled){control.disabled=true;disabled.push(control);}
+    }
+    let uploaded=0;
+    try{
+      if(!(await verifyOwner()))return;
+      const bucket=db.storage.from("portfolio");
+      for(const file of files){
+        feedback.textContent="Uploading "+(uploaded+1)+" of "+files.length+"…";
+        status(feedback.textContent);
+        const path="artist-artwork/"+crypto.randomUUID()+"."+types[file.type];
+        const result=await bucket.upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+        if(result.error)throw result.error;
+        const {data}=bucket.getPublicUrl(path);
+        if(!validUrl(data.publicUrl))throw new Error("Photo URL unavailable.");
+        if(!Array.isArray(artist.portfolio))artist.portfolio=[];
+        artist.portfolio.push({src:data.publicUrl,alt:"",siteLocation:location,service:category});
+        uploaded++;markChanged("artists");
+      }
+      status(uploaded+" artwork photos uploaded. Publish Changes to display them.");
+    }catch(error){status(uploaded+" uploaded. "+(error.message||"Upload failed."),true);}
+    finally{
+      portraitUploadBusy=false;for(const control of disabled)control.disabled=false;
+      input.value="";render();document.getElementById("artwork-upload-"+index)?.closest("details")?.setAttribute("open","");
+    }
+  };
+  const grid=document.createElement("div");grid.className="artist-artwork-editor-grid";
+  photos.forEach((photo,i)=>{
+    const tile=document.createElement("div");tile.className="artist-artwork-editor-tile";
+    if(validUrl(photo.src)){const img=document.createElement("img");img.src=photo.src;img.alt=photo.alt||"Artwork preview";img.loading="lazy";tile.append(img);}
+    const caption=document.createElement("input");caption.type="text";caption.placeholder="Optional description or style";caption.value=photo.alt||"";caption.setAttribute("aria-label","Artwork description "+(i+1));
+    caption.oninput=()=>{photo.alt=caption.value;markChanged("artists");};
+    const place=document.createElement("select");place.setAttribute("aria-label","Artwork location "+(i+1));options(place,locations,photo.siteLocation||"");place.onchange=()=>{photo.siteLocation=place.value;markChanged("artists");};
+    const type=document.createElement("select");type.setAttribute("aria-label","Artwork service "+(i+1));options(type,services,photo.service||"");type.onchange=()=>{photo.service=type.value;markChanged("artists");};
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remove artwork";
+    remove.onclick=()=>{if(portraitUploadBusy||!confirm("Remove this image from the artist portfolio? The uploaded file remains in storage."))return;photos.splice(i,1);markChanged("artists");render();document.getElementById("artwork-upload-"+index)?.closest("details")?.setAttribute("open","");};
+    tile.append(caption,place,type,remove);grid.append(tile);
+  });
+  panel.append(grid);card.append(panel);
+}
+
 function renderList(section, elementId, fields) {
   const root = $(elementId);
   root.replaceChildren();
@@ -195,6 +274,8 @@ function renderList(section, elementId, fields) {
 
       card.append(label, input);
     });
+
+    if (section === "artists") renderArtistPortfolio(card,item,index);
 
     const remove = document.createElement("button");
     remove.type = "button";
@@ -342,6 +423,9 @@ async function loadContent() {
 }
 
 function validate() {
+  for(const artist of content.artists.items) for(const photo of (Array.isArray(artist.portfolio)?artist.portfolio:[])) {
+    if(!validUrl(photo.src)||!["kentucky","alabama","both"].includes(photo.siteLocation)||!["tattoo","piercing"].includes(photo.service)) throw new Error("Complete artwork location and service for "+artist.name+".");
+  }
   for(const artist of content.artists.items) if(artist.photoUrl && !validUrl(artist.photoUrl)) throw new Error("Artist profile photos require HTTPS URLs.");
   for (const artist of content.artists.items) {
     for (const loc of ["kentucky", "alabama"]) {
