@@ -102,6 +102,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     return result;
   }
 
+  function artworkDescription(photo,artistName,loc) {
+    const description=String(photo.alt||"").trim();
+    const styles={"glitter":"Glitter","embroidery":"Embroidery-style","realism":"Realism","fine-line":"Fine-line","watercolor":"Watercolor","traditional":"Traditional","neo-traditional":"Neo-traditional","floral":"Floral","ornamental":"Ornamental","cover-up":"Cover-up","portrait":"Portrait","illustrative":"Illustrative","black-and-gray":"Black-and-gray","color":"Color"};
+    const style=photo.service==="tattoo"?styles[photo.style]:"";
+    const subject=description || [style,photo.service==="tattoo"?"tattoo":photo.service==="piercing"?"piercing":"artwork"].filter(Boolean).join(" ");
+    return [subject,artistName?"by "+artistName:"",loc==="kentucky"?"Radcliff, Kentucky":loc==="alabama"?"Foley, Alabama":""].filter(Boolean).join(" · ");
+  }
+  function artworkImage(photo,artistName,loc) {
+    const image=element("img");
+    image.alt=artworkDescription(photo,artistName,loc);
+    image.loading="lazy";image.decoding="async";
+    image.width=400;image.height=400;
+    image.src=photo.src;
+    return image;
+  }
+
   function renderGallery(data, artists) {
     const gallery=document.getElementById("gallery");
     if(!gallery||!pageLocation)return;
@@ -113,11 +129,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     for(const photo of photos){
       const figure=element("figure","","combined-artwork");
       const link=element("a");link.href=photo.src;link.target="_blank";link.rel="noopener noreferrer";
-      const image=element("img");image.src=photo.src;image.alt=photo.alt||(photo.artistName?"Artwork by "+photo.artistName:"Iron Orchid artwork");image.loading="lazy";image.decoding="async";
+      const image=artworkImage(photo,photo.artistName,pageLocation);
       image.onerror=()=>{figure.remove();empty();};
       link.setAttribute("aria-label","View full-size "+image.alt);
       link.append(image);figure.append(link);
-      if(photo.artistName||photo.alt)figure.append(element("figcaption",[photo.artistName,photo.alt].filter(Boolean).join(" · ")));
+      figure.append(element("figcaption",artworkDescription(photo,photo.artistName,pageLocation)));
       gallery.append(figure);
     }
     empty();
@@ -270,10 +286,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         const figure=element("figure");
         const a=element("a");a.href=photo.src;a.target="_blank";a.rel="noopener noreferrer";
         a.setAttribute("aria-label","Open full-size "+photo.service+" artwork by "+artist.name);
-        const image=element("img");image.src=photo.src;image.alt=photo.alt||photo.service+" artwork by "+artist.name;image.loading="lazy";image.decoding="async";
+        const image=artworkImage(photo,artist.name,location);
         image.onerror=()=>figure.remove();
         a.append(image);figure.append(a);
-        if(photo.alt)figure.append(element("figcaption",photo.alt));
+        figure.append(element("figcaption",artworkDescription(photo,artist.name,location)));
         grid.append(figure);
       });
     }
@@ -285,6 +301,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     panel.append(controls,caption,grid);
     panel.addEventListener("toggle",()=>{if(panel.open){track("portfolio_open",{studio_location:location,artist_name:artist.name});if(!grid.children.length)draw();}});
     card.append(panel);
+    // On individual profiles, include artwork in rendered HTML without requiring a click.
+    if(document.getElementById("individual-profile")) { draw(); }
   }
 
 
