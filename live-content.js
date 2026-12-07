@@ -287,6 +287,40 @@ document.addEventListener("DOMContentLoaded", async () => {
     card.append(panel);
   }
 
+
+  function artistSlug(name) {
+    return String(name||"").trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f’']/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  }
+  const namedProfiles = new Set(["crystal-smalls","jimmy-smalls","emily-payton","sean-omalley","zach-lindz","ann-lindz","dyllon-apprentice"]);
+  function profileHref(artist) {
+    const slug=artistSlug(artist.name);
+    return namedProfiles.has(slug) ? slug+".html" : "artist.html?name="+encodeURIComponent(slug);
+  }
+  function renderIndividual(artists) {
+    const root=document.getElementById("individual-profile");
+    if(!root)return;
+    const slug=document.body.dataset.artistProfile || new URLSearchParams(location.search).get("name");
+    const matches=artists.filter(a=>artistSlug(a.name)===slug);
+    const artist=matches.length===1?matches[0]:null;
+    const states=artist?["kentucky","alabama"].map(loc=>[loc,bookingState(artist,loc)]).filter(x=>x[1]):[];
+    root.replaceChildren();
+    if(!artist||!states.length){root.append(element("p","This artist profile is currently unavailable."));return;}
+    if(safeUrl(artist.photoUrl)){const img=element("img","","artist-portrait");img.src=artist.photoUrl;img.alt=artist.name+" profile photo";img.onerror=()=>img.remove();root.append(img);}
+    root.append(element("h2",artist.name),element("p",artist.specialty,"artist-label"),element("p",artist.bio,"artist-bio"));
+    for(const [loc,state] of states){
+      const card=element("article","","tile");card.append(element("h3",placeNames[loc]),element("p",studioNames[loc]),element("p",state.detail));
+      for(const choice of state.links){
+        const service=choice.label;
+        const a=element("a", "Request "+(service?service.toLowerCase()+" ":"")+"appointment in "+placeNames[loc],"btn");
+        a.href=choice.url;
+        a.addEventListener("click",event=>{const fresh=bookingState(artist,loc);if(!fresh?.links.some(l=>l.url===choice.url&&l.label===service)){event.preventDefault();renderIndividual(artists);return;}if(!confirm("Continue to INKED for "+artist.name+" at "+studioNames[loc]+" in "+placeNames[loc]+"?")){event.preventDefault();return;}track("booking_click",{studio_location:loc,service_type:service.toLowerCase(),artist_name:artist.name});});
+        card.append(a);
+      }
+      renderArtistArtwork(card,artist,loc);
+      const view=element("a","View studio information");view.href=loc==="kentucky"?"radcliff.html":"foley.html";card.append(view);root.append(card);
+    }
+  }
+
   function renderArtists(data) {
     const root = document.getElementById("team-list");
     if (!root || !Array.isArray(data.items)) return;
@@ -314,7 +348,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       link.href="#booking";
       link.addEventListener("click",()=>{selectedLocation=pageLocation;selectedService="";selectedArtist=null;renderBooking(bookingArtists);});
       renderArtistArtwork(card,artist,pageLocation);
-      card.append(link);root.append(card);
+      const profile=element("a","View full artist profile","btn outline");profile.href=profileHref(artist);card.append(profile,link);root.append(card);
     });
   }
 
@@ -541,6 +575,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const artistRow = rows.find(row => row.id === "artists");
     const artists=Array.isArray(artistRow?.data?.items)?artistRow.data.items.filter(item=>item&&item.name):[];
     renderBooking(artists);
+    renderIndividual(artists);
     const galleryRow=rows.find(row=>row.id==="gallery");
     try { renderGallery(galleryRow?.data,artists); } catch(error) { console.warn("Content section: gallery",error); }
     rows.forEach(row => {
