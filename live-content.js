@@ -482,67 +482,70 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(visit)visit.before(section);
   }
 
+  // Compare calendar dates in the studio's time zone, not the visitor's.
+  function specialActive(item, loc, now = new Date()) {
+    if (!item || !String(item.title || "").trim() || ![loc, "both"].includes(item.siteLocation)) return false;
+    if (!item.expiration) return true;
+    const date = String(item.expiration);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const parsed = new Date(date + "T00:00:00Z");
+    if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== date) return false;
+    const parts = new Intl.DateTimeFormat("en-US", {timeZone:loc==="kentucky"?"America/New_York":"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+    const today = ["year","month","day"].map(k=>parts.find(p=>p.type===k).value).join("-");
+    return date >= today;
+  }
+
   function renderSpecials(data) {
-    if (document.body.dataset.locationHub === "true") return;
-    if (!Array.isArray(data.items)) return;
-
-    const items = scopedItems(data.items).filter(item => {
-      if (!item.title) return false;
-      if (!item.expiration) return true;
-
-      const expiry = new Date(
-        item.expiration + "T23:59:59"
-      );
-
-      return !isNaN(expiry.getTime()) &&
-        expiry >= new Date();
-    });
-
-    if (!items.length) return;
-
-    const section = element(
-      "section", "", "wrap section"
-    );
-
-    section.id = "specials";
-
-    section.append(
-      element("p", "Limited-time offers", "eyebrow"),
-      element("h2", "Current Specials")
-    );
-
-    const grid = element("div", "", "grid");
-
-    items.forEach(special => {
-      const card = element("article", "", "tile");
-
-      card.append(
-        element("h3", special.title),
-        element("p", special.description),
-        element("p", special.price)
-      );
-
-      if (special.expiration) {
-        card.append(
-          element(
-            "p",
-            "Valid through " + special.expiration
-          )
-        );
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const locations = ["kentucky","alabama"];
+    function draw(root, loc) {
+      root.replaceChildren();
+      const active = items.filter(item=>specialActive(item,loc));
+      if (!active.length) {
+        root.append(element("p","No current promotions are listed for this location. Check back for future specials or contact your artist about upcoming events."));
+        return;
       }
-
-      const book = element("a", "Contact us to book");
-      book.href = "#booking";
-
-      card.append(book);
-      grid.append(card);
-    });
-
-    section.append(grid);
-
-    const booking = document.getElementById("booking");
-
-    if (booking) booking.after(section);
+      const grid = element("div","","grid");
+      for (const special of active) {
+        const card = element("article","","tile");
+        card.append(element("h3",special.title),element("p",special.description),element("p",special.price));
+        if(special.expiration) card.append(element("p","Valid through "+special.expiration,"eyebrow"));
+        const link=element("a","Ask about this offer","btn outline");
+        link.href=(loc==="kentucky"?"radcliff.html":"foley.html")+"#booking";
+        card.append(link);
+        grid.append(card);
+      }
+      root.append(grid);
+    }
+    const refresh = [];
+    for (const loc of locations) {
+      const root=document.getElementById("offers-"+loc);
+      if(root)refresh.push(()=>draw(root,loc));
+    }
+    if (!refresh.length && locations.includes(pageLocation)) {
+      const booking=document.getElementById("booking");
+      if(booking){
+        const section=element("section","","wrap section");
+        section.id="specials";
+        section.append(element("p","Limited-time offers","eyebrow"),element("h2","Current specials"));
+        const root=element("div");
+        section.append(root);
+        const link=element("a","View all specials and events");
+        link.href="specials.html#"+pageLocation;
+        section.append(link);
+        booking.after(section);
+        refresh.push(()=>{
+          section.hidden=!items.some(item=>specialActive(item,pageLocation));
+          draw(root,pageLocation);
+        });
+      }
+    }
+    if(refresh.length){
+      const update=()=>refresh.forEach(fn=>fn());
+      update();
+      window.setInterval(update,60000);
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)update();});
+    }
   }
 
   try {
@@ -569,10 +572,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       artists: renderArtists,
       services: renderServices,
       locations: renderLocations,
-      specials: renderSpecials,
       reviews: renderReviews
     };
 
+    try { renderSpecials(rows.find(row=>row.id==="specials")?.data); } catch(error) { console.warn("Content section: specials",error); }
     const artistRow = rows.find(row => row.id === "artists");
     const artists=Array.isArray(artistRow?.data?.items)?artistRow.data.items.filter(item=>item&&item.name):[];
     renderBooking(artists);
