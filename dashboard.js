@@ -263,7 +263,7 @@ function renderList(section, elementId, fields) {
           input.append(option);
         }
       } else {
-        input.type = key.endsWith("Url") || key === "src" ? "url" : /(?:Start|End)$/.test(key) ? "date" : "text";
+        input.type = key.endsWith("Url") || key === "src" ? "url" : (/(?:Start|End)$/.test(key) || key === "expiration") ? "date" : "text";
       }
       input.value = item[key] || "";
 
