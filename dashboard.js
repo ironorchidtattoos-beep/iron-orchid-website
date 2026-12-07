@@ -221,7 +221,7 @@ function renderArtistPortfolio(card, artist, index) {
         feedback.textContent="Uploading "+(uploaded+1)+" of "+files.length+"…";
         status(feedback.textContent);
         const optimized=await optimizeArtwork(file);
-        const stem=artworkFileStem([artist.name,category,selectedStyle,description,location].filter(Boolean).join(" "));
+        const stem=artworkFileStem([artist.name,category,selectedStyle,location].filter(Boolean).join(" "));
         const path="artist-artwork/"+stem+"-"+crypto.randomUUID()+"."+types[optimized.type];
         const result=await bucket.upload(path,optimized,{contentType:optimized.type,cacheControl:"86400",upsert:false});
         if(result.error)throw result.error;
@@ -677,7 +677,7 @@ $("photo-upload").onchange = async () => {
       );
 
       const optimized=await optimizeArtwork(file);
-      const path=artworkFileStem($("photo-description").value.trim())+"-"+crypto.randomUUID()+"."+types[optimized.type];
+      const path="portfolio-artwork-"+crypto.randomUUID()+"."+types[optimized.type];
 
       const { error } = await db.storage
         .from("portfolio")
