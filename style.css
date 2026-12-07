@@ -74,3 +74,33 @@ body.studio-experience{--gold:#d9bc88;--bg:#11110f;--panel:#1c1b18;--ink:#fff8ed
 .studio-experience .gallery .combined-artwork{display:block;position:relative;overflow:hidden}.studio-experience .gallery .combined-artwork a{display:block;width:100%;height:100%}.studio-experience .gallery .combined-artwork img{position:static;width:100%;height:100%;object-fit:cover}.studio-experience .gallery .combined-artwork figcaption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.88));padding:24px 10px 10px;color:#fff8ed;text-align:left;pointer-events:none;overflow-wrap:anywhere}.studio-experience .gallery>p{grid-column:1/-1}
 
 .analytics-consent{position:fixed;z-index:100;bottom:50px;left:16px;right:16px;max-width:540px;padding:20px;background:#201c17;color:#fff8ed;border:1px solid #d9bc88;border-radius:8px;box-shadow:0 6px 30px #0008}.analytics-consent[hidden]{display:none}.analytics-consent p{margin-bottom:10px}.analytics-consent a{display:block;margin-bottom:12px}.analytics-consent button{margin:4px}.analytics-preferences{position:fixed;bottom:8px;left:12px;z-index:99;background:#201c17;color:#d9bc88;border:1px solid #80673e;padding:8px 12px;border-radius:4px;font-size:12px;cursor:pointer}
+
+
+/* Individual artist pages: contain natural-size images and keep text readable. */
+body:has(#individual-profile) .wrap{width:100%;max-width:1100px}
+body:has(#individual-profile) .nav{flex-wrap:wrap;gap:12px;padding-block:14px}
+body:has(#individual-profile) .pagehero{padding-block:36px 12px}
+body:has(#individual-profile) .pagehero h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.08;overflow-wrap:anywhere}
+body:has(#individual-profile) .pagehero p{max-width:72ch}
+body:has(#individual-profile) .section{padding-block:24px 40px}
+#individual-profile{display:flow-root;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#individual-profile > .artist-portrait{display:block;width:min(100%,300px);height:auto;max-height:380px;object-fit:contain;object-position:center;float:left;margin:0 28px 20px 0;border-radius:6px;background:var(--panel)}
+#individual-profile > h2{font-size:clamp(1.8rem,4vw,2.5rem)}
+#individual-profile > .artist-label{color:var(--gold);font-size:1rem;white-space:pre-line}
+#individual-profile > .artist-bio{font-size:1rem;line-height:1.75;white-space:pre-line}
+#individual-profile > .tile{clear:both;min-width:0;max-width:100%;padding:clamp(18px,3vw,30px);margin-top:20px;border-radius:6px}
+#individual-profile .tile h3{font-size:clamp(1.45rem,3vw,2rem)}
+#individual-profile .btn{max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere;margin:0 8px 12px 0}
+#individual-profile .artist-portfolio{border-top:1px solid #3b3025;margin:14px 0;padding-top:10px;min-width:0}
+#individual-profile .artist-portfolio summary{cursor:pointer;color:var(--gold);font-weight:600;padding:12px 0}
+#individual-profile .artist-portfolio-filters{display:flex;flex-wrap:wrap;gap:8px}
+#individual-profile .artist-portfolio-filters button{font:inherit;font-size:.875rem;min-height:44px;padding:8px 14px;border:1px solid #80673e;background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+#individual-profile .artist-portfolio-filters button[aria-pressed=true]{background:var(--gold);color:var(--bg)}
+#individual-profile .artist-portfolio-count{font-size:.875rem;margin:12px 0}
+#individual-profile .artist-portfolio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0}
+#individual-profile .artist-portfolio-grid figure{margin:0;min-width:0;max-width:100%}
+#individual-profile .artist-portfolio-grid a{display:block;max-width:100%;min-width:0}
+#individual-profile .artist-portfolio-grid img{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:4px}
+#individual-profile .artist-portfolio-grid figcaption{font-size:.8rem;line-height:1.4;padding:6px 0;overflow-wrap:anywhere}
+@media(max-width:850px){#individual-profile .artist-portfolio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){body:has(#individual-profile) .wrap{padding-inline:16px}body:has(#individual-profile) .nav .brand{font-size:1.2rem}body:has(#individual-profile) .nav .btn{padding:10px 12px}#individual-profile > .artist-portrait{float:none;width:min(100%,260px);max-height:320px;margin:0 auto 24px}#individual-profile .artist-portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#individual-profile .btn{width:100%;margin-right:0}}
