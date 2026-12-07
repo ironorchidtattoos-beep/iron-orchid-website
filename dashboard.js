@@ -144,6 +144,30 @@ function renderPortrait(card, artist, index) {
   card.append(panel);
 }
 
+
+// Optimize new uploads only; retain original if conversion fails or is larger.
+async function optimizeArtwork(file) {
+  if(file.type==="image/png") return file; // Preserve transparency and line art.
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+    const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return file;
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.88));
+    return blob && blob.type==="image/webp" && blob.size>0 && blob.size<file.size?blob:file;
+  } catch { return file; } finally { URL.revokeObjectURL(url); }
+}
+function artworkFileStem(value) {
+  return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,85)||"artwork";
+}
+const artworkStyles=[["","Style not specified"],["glitter","Glitter"],["embroidery","Embroidery / patch"],["realism","Realism"],["fine-line","Fine line"],["watercolor","Watercolor"],["traditional","Traditional"],["neo-traditional","Neo-traditional"],["floral","Floral"],["ornamental","Ornamental"],["cover-up","Cover-up"],["portrait","Portrait"],["illustrative","Illustrative"],["black-and-gray","Black and gray"],["color","Color"],["other","Other"]];
+
 function renderArtistPortfolio(card, artist, index) {
   const panel=document.createElement("details");
   panel.className="artist-portfolio-editor";
@@ -170,12 +194,16 @@ function renderArtistPortfolio(card, artist, index) {
   loc.id="artwork-location-"+index;locLabel.htmlFor=loc.id;
   service.id="artwork-service-"+index;serviceLabel.htmlFor=service.id;
   options(loc,locations,"");options(service,services,"");
-  panel.append(locLabel,loc,serviceLabel,service,label,input);
+  const styleLabel=document.createElement("label");styleLabel.textContent="Tattoo style for new photos (optional)";
+  const style=document.createElement("select");style.id="artwork-style-"+index;styleLabel.htmlFor=style.id;options(style,artworkStyles,"");
+  const descLabel=document.createElement("label");descLabel.textContent="Description for new photos (optional; use only if accurate for every selected photo)";
+  const desc=document.createElement("input");desc.id="artwork-desc-"+index;descLabel.htmlFor=desc.id;desc.placeholder="e.g. Pink glitter butterfly on forearm";desc.maxLength=180;
+  panel.append(locLabel,loc,serviceLabel,service,styleLabel,style,descLabel,desc,label,input);
   const feedback=document.createElement("p");feedback.setAttribute("role","status");panel.append(feedback);
   input.onchange=async()=>{
     const files=Array.from(input.files||[]);
     if(!files.length||portraitUploadBusy)return;
-    const location=loc.value, category=service.value;
+    const location=loc.value, category=service.value, selectedStyle=category==="tattoo"?style.value:"", description=desc.value.trim();
     if(!location||!category){feedback.textContent="Choose a location and service first.";input.value="";return;}
     const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
     if(files.some(f=>!types[f.type]||!f.size||f.size>10000000)){feedback.textContent="Each photo must be JPG, PNG or WEBP and no larger than 10 MB.";input.value="";return;}
@@ -192,13 +220,15 @@ function renderArtistPortfolio(card, artist, index) {
       for(const file of files){
         feedback.textContent="Uploading "+(uploaded+1)+" of "+files.length+"…";
         status(feedback.textContent);
-        const path="artist-artwork/"+crypto.randomUUID()+"."+types[file.type];
-        const result=await bucket.upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+        const optimized=await optimizeArtwork(file);
+        const stem=artworkFileStem([artist.name,category,selectedStyle,description,location].filter(Boolean).join(" "));
+        const path="artist-artwork/"+stem+"-"+crypto.randomUUID()+"."+types[optimized.type];
+        const result=await bucket.upload(path,optimized,{contentType:optimized.type,cacheControl:"86400",upsert:false});
         if(result.error)throw result.error;
         const {data}=bucket.getPublicUrl(path);
         if(!validUrl(data.publicUrl))throw new Error("Photo URL unavailable.");
         if(!Array.isArray(artist.portfolio))artist.portfolio=[];
-        artist.portfolio.push({src:data.publicUrl,alt:"",siteLocation:location,service:category});
+        artist.portfolio.push({src:data.publicUrl,alt:description,style:selectedStyle,siteLocation:location,service:category});
         uploaded++;markChanged("artists");
       }
       status(uploaded+" artwork photos uploaded. Publish Changes to display them.");
@@ -212,13 +242,14 @@ function renderArtistPortfolio(card, artist, index) {
   photos.forEach((photo,i)=>{
     const tile=document.createElement("div");tile.className="artist-artwork-editor-tile";
     if(validUrl(photo.src)){const img=document.createElement("img");img.src=photo.src;img.alt=photo.alt||"Artwork preview";img.loading="lazy";tile.append(img);}
-    const caption=document.createElement("input");caption.type="text";caption.placeholder="Optional description or style";caption.value=photo.alt||"";caption.setAttribute("aria-label","Artwork description "+(i+1));
+    const caption=document.createElement("input");caption.type="text";caption.placeholder="Describe the visible artwork";caption.maxLength=180;caption.value=photo.alt||"";caption.setAttribute("aria-label","Artwork description "+(i+1));
     caption.oninput=()=>{photo.alt=caption.value;markChanged("artists");};
     const place=document.createElement("select");place.setAttribute("aria-label","Artwork location "+(i+1));options(place,locations,photo.siteLocation||"");place.onchange=()=>{photo.siteLocation=place.value;markChanged("artists");};
     const type=document.createElement("select");type.setAttribute("aria-label","Artwork service "+(i+1));options(type,services,photo.service||"");type.onchange=()=>{photo.service=type.value;markChanged("artists");};
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove artwork";
     remove.onclick=()=>{if(portraitUploadBusy||!confirm("Remove this image from the artist portfolio? The uploaded file remains in storage."))return;photos.splice(i,1);markChanged("artists");render();document.getElementById("artwork-upload-"+index)?.closest("details")?.setAttribute("open","");};
-    tile.append(caption,place,type,remove);grid.append(tile);
+    const styleEdit=document.createElement("select");styleEdit.setAttribute("aria-label","Tattoo style "+(i+1));options(styleEdit,artworkStyles,photo.style||"");styleEdit.onchange=()=>{photo.style=styleEdit.value;markChanged("artists");};
+    tile.append(caption,place,type,styleEdit,remove);grid.append(tile);
   });
   panel.append(grid);card.append(panel);
 }
@@ -645,14 +676,14 @@ $("photo-upload").onchange = async () => {
         files.length
       );
 
-      const path =
-        crypto.randomUUID() + "." + ext;
+      const optimized=await optimizeArtwork(file);
+      const path=artworkFileStem($("photo-description").value.trim())+"-"+crypto.randomUUID()+"."+types[optimized.type];
 
       const { error } = await db.storage
         .from("portfolio")
-        .upload(path, file, {
-          contentType: file.type,
-          cacheControl: "3600",
+        .upload(path, optimized, {
+          contentType: optimized.type,
+          cacheControl: "86400",
           upsert: false
         });
 
