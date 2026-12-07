@@ -1,0 +1,34 @@
+{
+  "redirects": [
+    {
+      "source": "/blank",
+      "destination": "/radcliff.html#team",
+      "permanent": true
+    },
+    {
+      "source": "/general-5",
+      "destination": "/radcliff-piercing.html",
+      "permanent": true
+    },
+    {
+      "source": "/general-5-1",
+      "destination": "/piercing-minors.html",
+      "permanent": true
+    },
+    {
+      "source": "/general-5-2",
+      "destination": "/aftercare.html",
+      "permanent": true
+    },
+    {
+      "source": "/general-8",
+      "destination": "/privacy.html",
+      "permanent": true
+    },
+    {
+      "source": "/services-9",
+      "destination": "/radcliff.html#booking",
+      "permanent": true
+    }
+  ]
+}
