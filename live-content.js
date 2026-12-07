@@ -304,7 +304,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const artist=matches.length===1?matches[0]:null;
     const states=artist?["kentucky","alabama"].map(loc=>[loc,bookingState(artist,loc)]).filter(x=>x[1]):[];
     root.replaceChildren();
-    if(!artist||!states.length){root.append(element("p","This artist profile is currently unavailable."));return;}
+    if(!artist||!states.length){document.querySelector(".pagehero")?.setAttribute("hidden","");const meta=document.createElement("meta");meta.name="robots";meta.content="noindex,follow";document.head.append(meta);root.append(element("p","This artist profile is currently unavailable."));return;}
+    if(!document.body.dataset.artistProfile){document.querySelector(".pagehero h1").textContent=artist.name;document.title=artist.name+" | Iron Orchid";}
     if(safeUrl(artist.photoUrl)){const img=element("img","","artist-portrait");img.src=artist.photoUrl;img.alt=artist.name+" profile photo";img.onerror=()=>img.remove();root.append(img);}
     root.append(element("h2",artist.name),element("p",artist.specialty,"artist-label"),element("p",artist.bio,"artist-bio"));
     for(const [loc,state] of states){
